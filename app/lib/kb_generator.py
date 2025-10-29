@@ -1,152 +1,70 @@
-"""
-Knowledge Base Generator
-Converts business text into structured KB snippets using Gemini.
-"""
+"""Knowledge Base Generator - converts business text into structured KB snippets."""
 
-import os
-from pathlib import Path
-from typing import Optional
 from datetime import datetime
+from pathlib import Path
 
-from .gemini_client import GeminiClient
+from app.lib.common.constants import DEFAULT_OUTPUT_DIR, DEFAULT_TEMPERATURE_KB
+from app.lib.common.errors import InvalidPromptError
+from app.lib.prompts.kb_system_prompt import KB_SYSTEM_PROMPT, kb_user_prompt
+from app.lib.services.gemini import GeminiClient
 
 
 class KBGenerator:
     """Generates Knowledge Base snippets from business documentation."""
 
-    def __init__(self, client: Optional[GeminiClient] = None):
-        """
-        Initialize KB Generator.
-
-        Args:
-            client: GeminiClient instance. Creates new one if not provided.
-        """
+    def __init__(self, client: GeminiClient | None = None):
+        """Initialize KB Generator with optional GeminiClient."""
         self.client = client or GeminiClient()
-        self.default_system_prompt = self._load_default_prompt()
+        self.default_system_prompt = KB_SYSTEM_PROMPT
 
-    def _load_default_prompt(self) -> str:
-        """Load default system prompt from file."""
-        prompt_path = Path(__file__).parent.parent / "prompts" / "kb_system_prompt.txt"
-        try:
-            with open(prompt_path, "r", encoding="utf-8") as f:
-                return f.read()
-        except FileNotFoundError:
-            # Fallback if file doesn't exist
-            return """Jesteś ekspertem w przetwarzaniu dokumentacji biznesowej na snippety bazy wiedzy.
-Przekształć dostarczony tekst w format Q&A, gdzie każdy snippet jest samowystarczalny i konkretny."""
-
-    def generate_snippets(
-        self,
-        business_text: str,
-        system_prompt: Optional[str] = None,
-        temperature: float = 0.7
+    async def generate_snippets(
+        self, business_text: str, system_prompt: str | None = None, temperature: float = DEFAULT_TEMPERATURE_KB
     ) -> str:
-        """
-        Generate KB snippets from business text.
-
-        Args:
-            business_text: Raw business documentation/text
-            system_prompt: Custom system prompt (uses default if None)
-            temperature: Sampling temperature for generation
-
-        Returns:
-            Generated KB snippets as formatted text
-        """
+        """Generate KB snippets from business text using Gemini Flash (async)."""
         if not business_text.strip():
-            raise ValueError("Business text cannot be empty")
+            raise InvalidPromptError('Business text cannot be empty')
 
-        # Use custom prompt or default
         prompt_to_use = system_prompt or self.default_system_prompt
+        user_prompt = kb_user_prompt(business_text)
 
-        # Prepare user prompt
-        user_prompt = f"""Przetworz poniższy tekst biznesowy na snippety bazy wiedzy:
-
----
-{business_text}
----
-
-Wygeneruj snippety zgodnie z instrukcjami."""
-
-        # Generate using Gemini Flash
         try:
-            snippets = self.client.generate_with_flash(
-                prompt=user_prompt,
-                system_instruction=prompt_to_use,
-                temperature=temperature
+            snippets = await self.client.generate_with_flash_async(
+                prompt=user_prompt, system_instruction=prompt_to_use, temperature=temperature
             )
             return snippets
 
         except Exception as e:
-            raise Exception(f"Failed to generate KB snippets: {str(e)}")
+            raise Exception(f'Failed to generate KB snippets: {str(e)}') from e
 
-    def save_snippets(
-        self,
-        snippets: str,
-        filename: Optional[str] = None,
-        output_dir: str = "data"
-    ) -> str:
-        """
-        Save generated snippets to file.
-
-        Args:
-            snippets: Generated snippets text
-            filename: Custom filename (auto-generated if None)
-            output_dir: Output directory
-
-        Returns:
-            Path to saved file
-        """
-        # Create output directory if doesn't exist
+    def save_snippets(self, snippets: str, filename: str | None = None, output_dir: str = DEFAULT_OUTPUT_DIR) -> str:
+        """Save generated snippets to file (auto-generates filename if not provided)."""
         output_path = Path(output_dir)
         output_path.mkdir(parents=True, exist_ok=True)
 
-        # Generate filename if not provided
         if not filename:
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            filename = f"kb_snippets_{timestamp}.txt"
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            filename = f'kb_snippets_{timestamp}.txt'
 
-        # Full file path
         file_path = output_path / filename
 
-        # Save snippets
-        with open(file_path, "w", encoding="utf-8") as f:
+        with open(file_path, 'w', encoding='utf-8') as f:
             f.write(snippets)
 
         return str(file_path)
 
-    def generate_and_save(
+    async def generate_and_save(
         self,
         business_text: str,
-        system_prompt: Optional[str] = None,
-        filename: Optional[str] = None,
-        output_dir: str = "data",
-        temperature: float = 0.7
+        system_prompt: str | None = None,
+        filename: str | None = None,
+        output_dir: str = DEFAULT_OUTPUT_DIR,
+        temperature: float = DEFAULT_TEMPERATURE_KB,
     ) -> tuple[str, str]:
-        """
-        Generate and save KB snippets in one operation.
-
-        Args:
-            business_text: Raw business documentation/text
-            system_prompt: Custom system prompt (uses default if None)
-            filename: Custom filename (auto-generated if None)
-            output_dir: Output directory
-            temperature: Sampling temperature for generation
-
-        Returns:
-            Tuple of (snippets_text, saved_file_path)
-        """
-        # Generate snippets
-        snippets = self.generate_snippets(
-            business_text=business_text,
-            system_prompt=system_prompt,
-            temperature=temperature
+        """Generate and save KB snippets in one operation (async)."""
+        snippets = await self.generate_snippets(
+            business_text=business_text, system_prompt=system_prompt, temperature=temperature
         )
 
-        # Save to file
-        file_path = self.save_snippets(
-            snippets=snippets,
-            filename=filename,
-            output_dir=output_dir
-        )
+        file_path = self.save_snippets(snippets=snippets, filename=filename, output_dir=output_dir)
 
         return snippets, file_path
