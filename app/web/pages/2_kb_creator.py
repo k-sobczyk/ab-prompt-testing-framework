@@ -12,9 +12,11 @@ import streamlit as st
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
+from app.lib.common.validators import validate_kb_input
 from app.lib.kb_generator import KBGenerator
 from app.lib.prompts.kb_system_prompt import KB_SYSTEM_PROMPT
 from app.lib.services.gemini import GeminiClient
+from app.web.shared.config import init_session_state, render_global_settings_sidebar
 
 
 def load_default_prompt():
@@ -26,12 +28,15 @@ def main():
     """KB Creator page."""
     st.set_page_config(page_title='KB Creator', page_icon='📝', layout='wide')
 
+    # Initialize session state with global settings
+    init_session_state()
+
     st.title('📝 Knowledge Base Creator')
     st.markdown("""
     Automatyczna konwersja tekstów biznesowych na snippety bazy wiedzy.
     """)
 
-    # Initialize session state
+    # Initialize session state for page-specific data
     if 'kb_snippets' not in st.session_state:
         st.session_state.kb_snippets = None
     if 'kb_file_path' not in st.session_state:
@@ -39,20 +44,28 @@ def main():
 
     # Sidebar for settings
     with st.sidebar:
-        st.subheader('⚙️ Ustawienia')
+        # Render global settings
+        render_global_settings_sidebar()
 
-        # Temperature slider
+        st.markdown('---')
+        st.subheader('⚙️ Ustawienia KB')
+
+        # Temperature slider (use global default)
         temperature = st.slider(
             'Temperature',
             min_value=0.0,
             max_value=1.0,
-            value=0.7,
+            value=st.session_state.get('temperature', 0.7),
             step=0.1,
             help='Niższa wartość = bardziej deterministyczne wyniki',
         )
 
-        # Auto-save option
-        auto_save = st.checkbox('Auto-save wyników', value=True, help='Automatycznie zapisuj snippety do pliku')
+        # Auto-save option (use global default)
+        auto_save = st.checkbox(
+            'Auto-save wyników',
+            value=st.session_state.get('auto_save', True),
+            help='Automatycznie zapisuj snippety do pliku',
+        )
 
         st.markdown('---')
         st.info("""
@@ -83,11 +96,34 @@ Aby zmienić plan, zaloguj się do panelu i kliknij "Change Plan"...
             help='Tekst może zawierać dokumentację, procedury, FAQ, itp.',
         )
 
+        # Character/word count
+        if business_text:
+            char_count = len(business_text)
+            word_count = len(business_text.split())
+            st.caption(f'📊 {char_count:,} znaków, ~{word_count:,} słów')
+
+            # Validation
+            errors, warnings = validate_kb_input(business_text)
+
+            # Display errors
+            if errors:
+                for err in errors:
+                    st.error(f'❌ {err}')
+
+            # Display warnings
+            if warnings:
+                for warn in warnings:
+                    st.warning(f'⚠️ {warn}')
+
         # System prompt customization
         with st.expander('🎨 Edytuj System Prompt (Advanced)'):
-            default_prompt = load_default_prompt()
+            # Load from session state (Prompt Manager)
+            default_prompt = st.session_state.get('kb_system_prompt', load_default_prompt())
             system_prompt = st.text_area(
-                'System Prompt:', value=default_prompt, height=200, help='Możesz dostosować instrukcje dla modelu'
+                'System Prompt:',
+                value=default_prompt,
+                height=200,
+                help='Możesz dostosować instrukcje dla modelu lub edytować w Prompt Manager',
             )
 
         # Generate button
