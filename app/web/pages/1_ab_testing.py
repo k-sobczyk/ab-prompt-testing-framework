@@ -13,9 +13,11 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
 from app.lib.ab_tester import ABTester
+from app.lib.common.validators import estimate_ab_cost, validate_ab_prompts
 from app.lib.prompts.ab_analysis_prompt import AB_ANALYSIS_PROMPT
 from app.lib.report_generator import ReportGenerator
 from app.lib.services.gemini import GeminiClient
+from app.web.shared.config import init_session_state, render_global_settings_sidebar
 
 
 def load_default_analysis_prompt():
@@ -23,16 +25,8 @@ def load_default_analysis_prompt():
     return AB_ANALYSIS_PROMPT
 
 
-def main():
-    """A/B Testing page."""
-    st.set_page_config(page_title='A/B Testing', page_icon='🔬', layout='wide')
-
-    st.title('🔬 A/B Prompt Testing')
-    st.markdown("""
-    Porównaj dwie wersje promptów i otrzymaj szczegółową analizę z modelu reasoning.
-    """)
-
-    # Initialize session state
+def init_page_session_state():
+    """Initialize page-specific session state."""
     if 'ab_result' not in st.session_state:
         st.session_state.ab_result = None
     if 'ab_report' not in st.session_state:
@@ -42,21 +36,31 @@ def main():
     if 'ab_report_path' not in st.session_state:
         st.session_state.ab_report_path = None
 
-    # Sidebar for settings
+
+def render_sidebar_settings():
+    """Render sidebar with global and test-specific settings."""
     with st.sidebar:
+        # Render global settings
+        render_global_settings_sidebar()
+
+        st.markdown('---')
         st.subheader('⚙️ Ustawienia Testów')
 
-        # Number of tests
+        # Number of tests (use global default)
         num_tests = st.slider(
-            'Liczba testów (N)', min_value=1, max_value=50, value=10, help='Ile razy uruchomić każdy prompt'
+            'Liczba testów (N)',
+            min_value=1,
+            max_value=50,
+            value=st.session_state.get('num_tests', 10),
+            help='Ile razy uruchomić każdy prompt',
         )
 
-        # Temperature
+        # Temperature (use global default)
         temperature = st.slider(
             'Temperature',
             min_value=0.0,
             max_value=1.0,
-            value=0.7,
+            value=st.session_state.get('temperature', 0.7),
             step=0.1,
             help='Wyższa wartość = bardziej kreatywne odpowiedzi',
         )
@@ -69,13 +73,78 @@ def main():
         - Analiza: dodatkowe ~10-20 sekund
         """)
 
+    return num_tests, temperature
+
+
+def display_validation_and_cost(prompt_a, prompt_b, test_case, num_tests):
+    """Display validation errors/warnings and cost estimation."""
+    if not (prompt_a or prompt_b or test_case):
+        return
+
+    errors, warnings = validate_ab_prompts(prompt_a, prompt_b, test_case, num_tests)
+
+    # Display errors
+    for err in errors:
+        st.error(f'❌ {err}')
+
+    # Display warnings
+    for warn in warnings:
+        st.warning(f'⚠️ {warn}')
+
+    # Cost estimation
+    if prompt_a and prompt_b and test_case and not errors:
+        cost_info = estimate_ab_cost(num_tests, prompt_a, prompt_b, test_case)
+
+        with st.expander('💰 Cost Estimate'):
+            col1, col2, col3 = st.columns(3)
+            with col1:
+                st.metric('Total Cost', f'${cost_info["total"]:.4f}')
+            with col2:
+                st.metric('Input Tokens', f'{cost_info["input_tokens"]:,}')
+            with col3:
+                st.metric('Output Tokens', f'{cost_info["output_tokens"]:,}')
+
+            st.caption('**Breakdown:**')
+            st.caption(f'- Generation: ${cost_info["breakdown"]["generation"]:.4f}')
+            st.caption(f'- Analysis (Pro): ${cost_info["breakdown"]["analysis"]:.4f}')
+
+
+def main():
+    """A/B Testing page."""
+    st.set_page_config(page_title='A/B Testing', page_icon='🔬', layout='wide')
+
+    # Initialize session state
+    init_session_state()
+    init_page_session_state()
+
+    st.title('🔬 A/B Prompt Testing')
+    st.markdown("""
+    Porównaj dwie wersje promptów i otrzymaj szczegółową analizę z modelu reasoning.
+    """)
+
+    # Render sidebar and get settings
+    num_tests, temperature = render_sidebar_settings()
+
     # Main content
     st.subheader('📝 Konfiguracja Testów')
+
+    # Load from template if available
+    template_prompt_a = st.session_state.get('ab_template_prompt_a', '')
+    template_prompt_b = st.session_state.get('ab_template_prompt_b', '')
+    template_test_case = st.session_state.get('ab_template_test_case', '')
+
+    # Clear template flags after loading
+    if template_prompt_a:
+        st.info('✅ Template loaded from Prompt Manager! Review and customize below.')
+        del st.session_state.ab_template_prompt_a
+        del st.session_state.ab_template_prompt_b
+        del st.session_state.ab_template_test_case
 
     # Prompt A
     st.markdown('### 🅰️ Prompt A (Pierwsza wersja)')
     prompt_a = st.text_area(
         'Wpisz Prompt A:',
+        value=template_prompt_a,
         height=150,
         placeholder="""Przykład:
 You are a professional customer support assistant. Provide accurate, concise information about our return policy. Be professional and formal in your communication.""",
@@ -87,6 +156,7 @@ You are a professional customer support assistant. Provide accurate, concise inf
     st.markdown('### 🅱️ Prompt B (Druga wersja)')
     prompt_b = st.text_area(
         'Wpisz Prompt B:',
+        value=template_prompt_b,
         height=150,
         placeholder="""Przykład:
 You're a friendly customer support agent! Help customers with returns in a warm, conversational tone. Make them feel heard and valued while providing helpful information.""",
@@ -98,6 +168,7 @@ You're a friendly customer support agent! Help customers with returns in a warm,
     st.markdown('### 🎯 Test Case')
     test_case = st.text_area(
         'Scenariusz testowy / pytanie:',
+        value=template_test_case,
         height=100,
         placeholder="""Przykład:
 Customer: "I received a damaged laptop. What should I do to get a refund?"
@@ -106,14 +177,18 @@ Context: E-commerce store, electronics, 30-day return policy.""",
         help='Pytanie lub scenariusz, który będzie używany w testach',
     )
 
+    # Validation and cost estimation
+    display_validation_and_cost(prompt_a, prompt_b, test_case, num_tests)
+
     # Advanced settings
     with st.expander('🎨 Advanced: Custom Analysis Prompt'):
-        default_analysis = load_default_analysis_prompt()
+        # Load from session state (Prompt Manager)
+        default_analysis = st.session_state.get('ab_analysis_prompt', load_default_analysis_prompt())
         custom_analysis = st.text_area(
             'Dostosuj instrukcje analizy:',
             value=default_analysis,
             height=200,
-            help='Możesz zmienić sposób analizy wyników przez Gemini Pro',
+            help='Możesz zmienić sposób analizy wyników przez Gemini Pro lub edytować w Prompt Manager',
         )
 
     # Run tests button
@@ -124,7 +199,9 @@ Context: E-commerce store, electronics, 30-day return policy.""",
             '🚀 Uruchom Testy A/B',
             type='primary',
             use_container_width=True,
-            disabled=not (prompt_a.strip() and prompt_b.strip() and test_case.strip()),
+            disabled=not (
+                prompt_a and prompt_a.strip() and prompt_b and prompt_b.strip() and test_case and test_case.strip()
+            ),
         )
 
     # Run tests
@@ -149,9 +226,9 @@ Context: E-commerce store, electronics, 30-day return policy.""",
             status_text.text('Uruchamianie testów A/B...')
             result, csv_path = asyncio.run(
                 tester.run_and_save(
-                    prompt_a=prompt_a,
-                    prompt_b=prompt_b,
-                    test_case=test_case,
+                    prompt_a=prompt_a or '',
+                    prompt_b=prompt_b or '',
+                    test_case=test_case or '',
                     num_tests=num_tests,
                     temperature=temperature,
                     progress_callback=progress_callback,

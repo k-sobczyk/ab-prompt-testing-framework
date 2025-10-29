@@ -35,8 +35,9 @@ def main():
     Framework do testowania A/B promptów oraz automatycznej kreacji materiałów do bazy wiedzy dla modeli LLM.
 
     **Wybierz tryb z menu po lewej stronie:**
-    - **KB Creator**: Generowanie snippetów bazy wiedzy z tekstów biznesowych
+    - **Prompt Manager**: Zarządzanie promptami i szablonami
     - **A/B Testing**: Porównanie dwóch wersji promptów z analizą reasoning
+    - **KB Creator**: Generowanie snippetów bazy wiedzy z tekstów biznesowych
     """)
 
     # API Key status
@@ -95,9 +96,31 @@ def main():
         - Data-driven prompt engineering
         """)
 
+    # Quick Actions
+    st.markdown('---')
+    st.subheader('🚀 Quick Actions')
+    st.markdown('Szybki dostęp do głównych funkcji:')
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        if st.button('📝 Prompt Manager', use_container_width=True, type='primary'):
+            st.switch_page('pages/0_prompt_manager.py')
+        st.caption('✨ Zarządzaj promptami, ładuj szablony')
+
+    with col2:
+        if st.button('🔬 A/B Testing', use_container_width=True):
+            st.switch_page('pages/1_ab_testing.py')
+        st.caption('⚖️ Porównaj dwie wersje promptów')
+
+    with col3:
+        if st.button('📚 KB Creator', use_container_width=True):
+            st.switch_page('pages/2_kb_creator.py')
+        st.caption('📄 Generuj Q&A z dokumentacji')
+
     # Quick start guide
     st.markdown('---')
-    st.subheader('🚀 Quick Start')
+    st.subheader('📖 Quick Start Guide')
 
     with st.expander('Jak zacząć?'):
         st.markdown("""
@@ -105,16 +128,21 @@ def main():
         - Sprawdź status w lewym panelu
         - Jeśli potrzebujesz pomocy, zobacz dokumentację w README.md
 
-        ### 2. Wybierz tryb pracy
-        - **KB Creator** - jeśli chcesz przetworzyć dokumentację
-        - **A/B Testing** - jeśli chcesz porównać prompty
+        ### 2. (Opcjonalnie) Dostosuj prompty
+        - Przejdź do **Prompt Manager**
+        - Edytuj domyślne prompty lub ładuj szablony
+        - Zapisz własne niestandardowe prompty
 
-        ### 3. Postępuj zgodnie z instrukcjami na stronie
+        ### 3. Wybierz tryb pracy
+        - **A/B Testing** - porównaj dwie wersje promptów
+        - **KB Creator** - przetworz dokumentację na Q&A
+
+        ### 4. Postępuj zgodnie z instrukcjami na stronie
         - Każda strona ma prosty interfejs krok po kroku
-        - Wszystkie prompty możesz edytować
-        - Wyniki są automatycznie zapisywane
+        - Walidacja ostrzeże o potencjalnych problemach
+        - Szacowanie kosztów API przed uruchomieniem
 
-        ### 4. Analizuj wyniki
+        ### 5. Analizuj wyniki
         - KB snippety możesz skopiować lub pobrać
         - Raporty A/B są zapisywane w folderze `reports/`
         - Dane surowe (CSV) znajdziesz w folderze `data/`
