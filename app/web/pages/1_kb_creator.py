@@ -1,70 +1,60 @@
-"""
-Knowledge Base Creator Page
+"""Knowledge Base Creator Page.
+
 Converts business text into KB snippets.
 """
 
-import streamlit as st
-from pathlib import Path
+import asyncio
 import sys
+from pathlib import Path
+
+import streamlit as st
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
-from app.lib.gemini_client import GeminiClient
 from app.lib.kb_generator import KBGenerator
+from app.lib.prompts.kb_system_prompt import KB_SYSTEM_PROMPT
+from app.lib.services.gemini import GeminiClient
 
 
 def load_default_prompt():
-    """Load default system prompt."""
-    prompt_path = Path(__file__).parent.parent.parent / "prompts" / "kb_system_prompt.txt"
-    try:
-        with open(prompt_path, "r", encoding="utf-8") as f:
-            return f.read()
-    except Exception:
-        return "Przekształć tekst na snippety Q&A."
+    """Load default system prompt from Python module."""
+    return KB_SYSTEM_PROMPT
 
 
 def main():
     """KB Creator page."""
-    st.set_page_config(
-        page_title="KB Creator",
-        page_icon="📝",
-        layout="wide"
-    )
+    st.set_page_config(page_title='KB Creator', page_icon='📝', layout='wide')
 
-    st.title("📝 Knowledge Base Creator")
+    st.title('📝 Knowledge Base Creator')
     st.markdown("""
     Automatyczna konwersja tekstów biznesowych na snippety bazy wiedzy.
     """)
 
     # Initialize session state
-    if "kb_snippets" not in st.session_state:
+    if 'kb_snippets' not in st.session_state:
         st.session_state.kb_snippets = None
-    if "kb_file_path" not in st.session_state:
+    if 'kb_file_path' not in st.session_state:
         st.session_state.kb_file_path = None
 
     # Sidebar for settings
     with st.sidebar:
-        st.subheader("⚙️ Ustawienia")
+        st.subheader('⚙️ Ustawienia')
 
         # Temperature slider
         temperature = st.slider(
-            "Temperature",
+            'Temperature',
             min_value=0.0,
             max_value=1.0,
             value=0.7,
             step=0.1,
-            help="Niższa wartość = bardziej deterministyczne wyniki"
+            help='Niższa wartość = bardziej deterministyczne wyniki',
         )
 
         # Auto-save option
-        auto_save = st.checkbox(
-            "Auto-save wyników",
-            value=True,
-            help="Automatycznie zapisuj snippety do pliku"
-        )
+        auto_save = st.checkbox('Auto-save wyników', value=True, help='Automatycznie zapisuj snippety do pliku')
 
-        st.markdown("---")
+        st.markdown('---')
         st.info("""
         **Wskazówki:**
         - Wklej kompletny tekst biznesowy
@@ -76,11 +66,11 @@ def main():
     col1, col2 = st.columns([1, 1])
 
     with col1:
-        st.subheader("📄 Input: Tekst biznesowy")
+        st.subheader('📄 Input: Tekst biznesowy')
 
         # Business text input
         business_text = st.text_area(
-            "Wklej tutaj tekst do przetworzenia:",
+            'Wklej tutaj tekst do przetworzenia:',
             height=300,
             placeholder="""Przykład:
 Nasza firma oferuje usługi cloud computing. Klienci mogą wybrać między trzema planami:
@@ -90,45 +80,42 @@ Nasza firma oferuje usługi cloud computing. Klienci mogą wybrać między trzem
 
 Aby zmienić plan, zaloguj się do panelu i kliknij "Change Plan"...
             """,
-            help="Tekst może zawierać dokumentację, procedury, FAQ, itp."
+            help='Tekst może zawierać dokumentację, procedury, FAQ, itp.',
         )
 
         # System prompt customization
-        with st.expander("🎨 Edytuj System Prompt (Advanced)"):
+        with st.expander('🎨 Edytuj System Prompt (Advanced)'):
             default_prompt = load_default_prompt()
             system_prompt = st.text_area(
-                "System Prompt:",
-                value=default_prompt,
-                height=200,
-                help="Możesz dostosować instrukcje dla modelu"
+                'System Prompt:', value=default_prompt, height=200, help='Możesz dostosować instrukcje dla modelu'
             )
-        else:
-            system_prompt = None  # Use default
 
         # Generate button
         generate_btn = st.button(
-            "🚀 Generate Knowledge Base Snippets",
-            type="primary",
+            '🚀 Generate Knowledge Base Snippets',
+            type='primary',
             use_container_width=True,
-            disabled=not business_text.strip()
+            disabled=not business_text.strip(),
         )
 
     with col2:
-        st.subheader("✨ Output: Snippety KB")
+        st.subheader('✨ Output: Snippety KB')
 
         if generate_btn and business_text.strip():
             try:
                 # Create generator
-                with st.spinner("Łączenie z Gemini API..."):
+                with st.spinner('Łączenie z Gemini API...'):
                     client = GeminiClient()
                     generator = KBGenerator(client=client)
 
                 # Generate snippets
-                with st.spinner("Generowanie snippetów... To może potrwać chwilę."):
-                    snippets = generator.generate_snippets(
-                        business_text=business_text,
-                        system_prompt=system_prompt if system_prompt else None,
-                        temperature=temperature
+                with st.spinner('Generowanie snippetów... To może potrwać chwilę.'):
+                    snippets = asyncio.run(
+                        generator.generate_snippets(
+                            business_text=business_text,
+                            system_prompt=system_prompt if system_prompt else None,
+                            temperature=temperature,
+                        )
                     )
 
                     st.session_state.kb_snippets = snippets
@@ -138,37 +125,34 @@ Aby zmienić plan, zaloguj się do panelu i kliknij "Change Plan"...
                         file_path = generator.save_snippets(snippets)
                         st.session_state.kb_file_path = file_path
 
-                st.success("✅ Snippety wygenerowane pomyślnie!")
+                st.success('✅ Snippety wygenerowane pomyślnie!')
 
             except Exception as e:
-                st.error(f"❌ Błąd podczas generowania: {str(e)}")
+                st.error(f'❌ Błąd podczas generowania: {str(e)}')
 
         # Display results
         if st.session_state.kb_snippets:
             # Show snippets
-            st.markdown("**Wygenerowane snippety:**")
+            st.markdown('**Wygenerowane snippety:**')
             st.text_area(
-                "Wyniki (możesz skopiować):",
-                value=st.session_state.kb_snippets,
-                height=400,
-                key="snippets_display"
+                'Wyniki (możesz skopiować):', value=st.session_state.kb_snippets, height=400, key='snippets_display'
             )
 
             # Download button
             st.download_button(
-                label="💾 Pobierz jako plik .txt",
+                label='💾 Pobierz jako plik .txt',
                 data=st.session_state.kb_snippets,
-                file_name="kb_snippets.txt",
-                mime="text/plain",
-                use_container_width=True
+                file_name='kb_snippets.txt',
+                mime='text/plain',
+                use_container_width=True,
             )
 
             # Show saved file info
             if st.session_state.kb_file_path:
-                st.info(f"📁 Zapisano do: `{st.session_state.kb_file_path}`")
+                st.info(f'📁 Zapisano do: `{st.session_state.kb_file_path}`')
 
             # Clear button
-            if st.button("🗑️ Wyczyść wyniki", use_container_width=True):
+            if st.button('🗑️ Wyczyść wyniki', use_container_width=True):
                 st.session_state.kb_snippets = None
                 st.session_state.kb_file_path = None
                 st.rerun()
@@ -177,8 +161,8 @@ Aby zmienić plan, zaloguj się do panelu i kliknij "Change Plan"...
             st.info("👈 Wklej tekst biznesowy po lewej i kliknij 'Generate' aby rozpocząć")
 
     # Instructions
-    st.markdown("---")
-    with st.expander("📖 Jak używać KB Creator?"):
+    st.markdown('---')
+    with st.expander('📖 Jak używać KB Creator?'):
         st.markdown("""
         ### Krok po kroku:
 
@@ -211,5 +195,5 @@ Aby zmienić plan, zaloguj się do panelu i kliknij "Change Plan"...
         """)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

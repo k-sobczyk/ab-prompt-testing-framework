@@ -1,23 +1,24 @@
-"""
-AB Prompt Testing Framework - Main Streamlit App
+"""AB Prompt Testing Framework - Main Streamlit App.
+
 Simple interface for non-technical users.
 """
 
-import streamlit as st
-from pathlib import Path
 import sys
+from pathlib import Path
+
+import streamlit as st
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from app.lib.gemini_client import GeminiClient
+from app.lib.services.gemini import GeminiClient
 
 
 def check_api_key():
     """Check if API key is configured and valid."""
     try:
-        client = GeminiClient()
-        return True, "API key loaded successfully"
+        _ = GeminiClient()
+        return True, 'API key loaded successfully'
     except Exception as e:
         return False, str(e)
 
@@ -25,14 +26,11 @@ def check_api_key():
 def main():
     """Main landing page."""
     st.set_page_config(
-        page_title="AB Prompt Testing Framework",
-        page_icon="🧪",
-        layout="wide",
-        initial_sidebar_state="expanded"
+        page_title='AB Prompt Testing Framework', page_icon='🧪', layout='wide', initial_sidebar_state='expanded'
     )
 
     # Header
-    st.title("🧪 AB Prompt Testing Framework")
+    st.title('🧪 AB Prompt Testing Framework')
     st.markdown("""
     Framework do testowania A/B promptów oraz automatycznej kreacji materiałów do bazy wiedzy dla modeli LLM.
 
@@ -42,15 +40,15 @@ def main():
     """)
 
     # API Key status
-    st.sidebar.title("⚙️ Konfiguracja")
+    st.sidebar.title('⚙️ Konfiguracja')
 
     with st.sidebar:
         api_valid, api_message = check_api_key()
 
         if api_valid:
-            st.success("✅ API Key skonfigurowany")
+            st.success('✅ API Key skonfigurowany')
         else:
-            st.error("❌ Problem z API Key")
+            st.error('❌ Problem z API Key')
             st.error(api_message)
             st.markdown("""
             **Jak skonfigurować:**
@@ -62,12 +60,12 @@ def main():
             """)
 
     # Instructions
-    st.markdown("---")
+    st.markdown('---')
 
     col1, col2 = st.columns(2)
 
     with col1:
-        st.subheader("📝 Knowledge Base Creator")
+        st.subheader('📝 Knowledge Base Creator')
         st.markdown("""
         **Automatyzacja kreacji materiałów KB:**
         - Wklejasz tekst biznesowy
@@ -82,7 +80,7 @@ def main():
         """)
 
     with col2:
-        st.subheader("🔬 A/B Testing")
+        st.subheader('🔬 A/B Testing')
         st.markdown("""
         **Testowanie dwóch wersji promptów:**
         - Definiujesz prompt A i prompt B
@@ -98,10 +96,10 @@ def main():
         """)
 
     # Quick start guide
-    st.markdown("---")
-    st.subheader("🚀 Quick Start")
+    st.markdown('---')
+    st.subheader('🚀 Quick Start')
 
-    with st.expander("Jak zacząć?"):
+    with st.expander('Jak zacząć?'):
         st.markdown("""
         ### 1. Upewnij się, że masz skonfigurowany API Key
         - Sprawdź status w lewym panelu
@@ -123,14 +121,17 @@ def main():
         """)
 
     # Footer
-    st.markdown("---")
-    st.markdown("""
+    st.markdown('---')
+    st.markdown(
+        """
     <div style='text-align: center; color: #666;'>
         <p>Powered by Google Gemini 2.0 Flash & 2.5 Pro</p>
         <p>Aby zobaczyć pełną dokumentację, sprawdź <code>README.md</code></p>
     </div>
-    """, unsafe_allow_html=True)
+    """,
+        unsafe_allow_html=True,
+    )
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
