@@ -9,8 +9,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
 from app.lib.prompts.prompt_manager import PromptManager
-from app.lib.prompts.templates import get_ab_templates, get_kb_templates
-from app.web.shared.config import init_session_state, render_global_settings_sidebar
+from app.web.shared.config import init_session_state
 
 
 def render_active_prompts(manager: PromptManager):  # noqa: C901
@@ -153,58 +152,6 @@ def render_active_prompts(manager: PromptManager):  # noqa: C901
                     st.rerun()
 
 
-def render_template_library(manager: PromptManager):
-    """Render Template Library tab."""
-    st.markdown('### Template Library')
-    st.markdown('Start from pre-built templates for common use cases.')
-
-    category = st.selectbox('Select Category:', ['Knowledge Base Creator', 'A/B Testing'], key='template_category')
-
-    st.markdown('---')
-
-    if category == 'Knowledge Base Creator':
-        templates = get_kb_templates()
-
-        st.markdown('#### KB Creator Templates')
-        for template_id, template_data in templates.items():
-            with st.expander(f'📚 {template_data["name"]}'):
-                st.markdown(f'**Description:** {template_data["description"]}')
-
-                st.code(template_data['prompt'], language='markdown')
-
-                if st.button('Load Template', key=f'load_kb_{template_id}'):
-                    st.session_state.kb_system_prompt = template_data['prompt']
-                    st.success(f"✅ Loaded '{template_data['name']}' to active KB prompt!")
-                    st.info('💡 Go to "Active Prompts" tab or navigate to KB Creator to use it.')
-
-    else:  # A/B Testing
-        templates = get_ab_templates()
-
-        st.markdown('#### A/B Testing Templates')
-        for template_id, template_data in templates.items():
-            with st.expander(f'🔬 {template_data["name"]}'):
-                st.markdown(f'**Description:** {template_data["description"]}')
-
-                col1, col2 = st.columns(2)
-                with col1:
-                    st.markdown('**Prompt A:**')
-                    st.code(template_data['prompt_a'], language='markdown')
-                with col2:
-                    st.markdown('**Prompt B:**')
-                    st.code(template_data['prompt_b'], language='markdown')
-
-                st.markdown('**Test Case:**')
-                st.code(template_data['test_case'], language='markdown')
-
-                if st.button('Load Template', key=f'load_ab_{template_id}'):
-                    # Store in session state for AB Testing page to use
-                    st.session_state.ab_template_prompt_a = template_data['prompt_a']
-                    st.session_state.ab_template_prompt_b = template_data['prompt_b']
-                    st.session_state.ab_template_test_case = template_data['test_case']
-                    st.success(f"✅ Loaded '{template_data['name']}' template!")
-                    st.info('💡 Navigate to A/B Testing page to use these prompts.')
-
-
 def render_custom_prompts(manager: PromptManager):
     """Render Custom Saved Prompts tab."""
     st.markdown('### Custom Saved Prompts')
@@ -293,7 +240,7 @@ def render_custom_prompts(manager: PromptManager):
 
 def main():
     """Prompt Manager page main function."""
-    st.set_page_config(page_title='Prompt Manager', page_icon='📝', layout='wide')
+    st.set_page_config(page_title='Prompt Panel', page_icon='📝', layout='wide')
 
     # Initialize session state
     init_session_state()
@@ -301,36 +248,22 @@ def main():
     # Initialize Prompt Manager
     manager = PromptManager()
 
-    # Sidebar
-    with st.sidebar:
-        render_global_settings_sidebar()
-
-        st.markdown('---')
-        st.markdown('### 🧭 Quick Navigation')
-        if st.button('🔬 A/B Testing', use_container_width=True):
-            st.switch_page('pages/1_ab_testing.py')
-        if st.button('📚 KB Creator', use_container_width=True):
-            st.switch_page('pages/2_kb_creator.py')
-        if st.button('🏠 Back to Home', use_container_width=True):
-            st.switch_page('streamlit_app.py')
+    # Sidebar (no settings needed for Prompt Manager)
 
     # Main content
-    st.title('📝 Prompt Manager')
+    st.title('📝 Prompt Panel')
     st.markdown("""
     Central hub for managing all prompts used across the framework.
     Edit active prompts, load templates, or save your own custom prompts.
     """)
 
     # Tabs
-    tabs = st.tabs(['Active Prompts', 'Template Library', 'Custom Saved'])
+    tabs = st.tabs(['Active Prompts', 'Custom Saved'])
 
     with tabs[0]:
         render_active_prompts(manager)
 
     with tabs[1]:
-        render_template_library(manager)
-
-    with tabs[2]:
         render_custom_prompts(manager)
 
     # Footer
