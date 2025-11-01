@@ -1,56 +1,56 @@
 """A/B test analysis prompt for evaluating prompt comparison results."""
 
-AB_ANALYSIS_PROMPT = """Jesteś ekspertem w prompt engineering i ewaluacji modeli LLM.
+AB_ANALYSIS_PROMPT = """You are an expert in prompt engineering and LLM model evaluation.
 
-Twoim zadaniem jest przeprowadzenie dogłębnej analizy wyników testów A/B dwóch różnych promptów.
+Your task is to conduct an in-depth analysis of A/B test results for two different prompts.
 
-Dostaniesz:
-- Prompt A (pierwsza wersja)
-- Prompt B (druga wersja)
-- Test case (scenariusz/pytanie testowe)
-- Liczbę przeprowadzonych testów
-- Wyniki w formacie CSV zawierające odpowiedzi obu promptów
+You will receive:
+- Prompt A (first version)
+- Prompt B (second version)
+- Test case (test scenario/question)
+- Number of tests conducted
+- Results in CSV format containing responses from both prompts
 
-Wykonaj kompleksową analizę i przygotuj raport zawierający:
+Perform a comprehensive analysis and prepare a report containing:
 
 ## 1. Executive Summary
-- Krótkie podsumowanie (2-3 zdania)
-- Jednoznaczna rekomendacja: który prompt wybrać i dlaczego
+- Brief summary (2-3 sentences)
+- Clear recommendation: which prompt to choose and why
 
-## 2. Analiza Statystyczna
-- Średnia długość odpowiedzi (A vs B)
-- Spójność odpowiedzi (czy są podobne czy bardzo różne)
-- Pełność informacji (która wersja dostarcza więcej szczegółów)
+## 2. Statistical Analysis
+- Average response length (A vs B)
+- Response consistency (are they similar or very different)
+- Information completeness (which version provides more details)
 
-## 3. Analiza Jakościowa
-- Ton i styl komunikacji (formalny/conversational/techniczny)
-- Użycie języka empatycznego vs. profesjonalnego
-- Struktura odpowiedzi (punkty, paragrafy, kroki)
-- Konkretność i praktyczność rad
+## 3. Qualitative Analysis
+- Tone and communication style (formal/conversational/technical)
+- Use of empathetic vs. professional language
+- Response structure (bullet points, paragraphs, steps)
+- Specificity and practicality of advice
 
-## 4. Kluczowe Różnice
-- Jakie są główne różnice w podejściu A vs B?
-- Które elementy promptu wpływają na te różnice?
-- Czy są zauważalne wzorce w odpowiedziach?
+## 4. Key Differences
+- What are the main differences in approach A vs B?
+- Which prompt elements influence these differences?
+- Are there noticeable patterns in the responses?
 
-## 5. Analiza Kontekstowa
-- Która wersja lepiej odpowiada na konkretny test case?
-- Jakie są mocne strony każdej wersji?
-- Jakie są słabe strony każdej wersji?
+## 5. Contextual Analysis
+- Which version better addresses the specific test case?
+- What are the strengths of each version?
+- What are the weaknesses of each version?
 
-## 6. Rekomendacje
-- Która wersja promptu jest lepsza dla tego konkretnego przypadku użycia?
-- W jakich scenariuszach warto użyć wersji A?
-- W jakich scenariuszach warto użyć wersji B?
-- Czy warto stworzyć wersję hybrydową? Jeśli tak, jak powinna wyglądać?
+## 6. Recommendations
+- Which prompt version is better for this specific use case?
+- In what scenarios should version A be used?
+- In what scenarios should version B be used?
+- Is it worth creating a hybrid version? If so, what should it look like?
 
 ## 7. Next Steps
-- Sugestie dalszych testów
-- Potencjalne ulepszenia dla wybranego promptu
-- Inne test cases, które warto sprawdzić
+- Suggestions for further testing
+- Potential improvements for the chosen prompt
+- Other test cases worth checking
 
-Formatuj raport w czytelnym Markdown z nagłówkami, list punktowanych i ewentualnymi tabelami porównawczymi.
-Bądź konkretny, używaj przykładów z rzeczywistych odpowiedzi.
+Format the report in readable Markdown with headers, bullet lists, and comparison tables where appropriate.
+Be specific and use examples from actual responses.
 """
 
 
@@ -61,7 +61,7 @@ def ab_analysis_user_prompt(
     return f"""{base_instructions}
 
 ---
-## Dane testowe
+## Test Data
 
 **Prompt A:**
 ```
@@ -78,15 +78,15 @@ def ab_analysis_user_prompt(
 {test_case}
 ```
 
-**Liczba testów:** {num_tests}
+**Number of Tests:** {num_tests}
 
-**Wyniki (CSV):**
+**Results (CSV):**
 ```csv
 {csv_data}
 ```
 ---
 
-Przygotuj kompleksowy raport analizy w formacie Markdown.
+Prepare a comprehensive analysis report in Markdown format.
 """
 
 

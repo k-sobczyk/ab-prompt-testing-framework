@@ -81,7 +81,7 @@ class GeminiClient:
         temperature: float = 0.7,
         max_tokens: int | None = None,
     ) -> str:
-        """Generate content using Gemini 2.0 Flash asynchronously with native async API."""
+        """Generate content using Gemini 2.5 Flash asynchronously with thinking_budget=0."""
         try:
             model = (
                 genai.GenerativeModel(self.flash_model_name, system_instruction=system_instruction)
@@ -89,7 +89,10 @@ class GeminiClient:
                 else self.flash_model
             )
 
-            generation_config = {'temperature': temperature}
+            generation_config = {
+                'temperature': temperature,
+                'thinking_budget': 0,  # Disable reasoning tokens for flash model
+            }
             if max_tokens:
                 generation_config['max_output_tokens'] = max_tokens
 

@@ -25,39 +25,37 @@ def check_api_key():
 
 def main():
     """Main landing page."""
-    st.set_page_config(
-        page_title='AB Prompt Testing Framework', page_icon='🧪', layout='wide', initial_sidebar_state='expanded'
-    )
+    st.set_page_config(page_title='Start Menu', page_icon='🏠', layout='wide', initial_sidebar_state='expanded')
 
     # Header
     st.title('🧪 AB Prompt Testing Framework')
     st.markdown("""
-    Framework do testowania A/B promptów oraz automatycznej kreacji materiałów do bazy wiedzy dla modeli LLM.
+    Framework for A/B prompt testing and automatic creation of knowledge base materials for LLM models.
 
-    **Wybierz tryb z menu po lewej stronie:**
-    - **Prompt Manager**: Zarządzanie promptami i szablonami
-    - **A/B Testing**: Porównanie dwóch wersji promptów z analizą reasoning
-    - **KB Creator**: Generowanie snippetów bazy wiedzy z tekstów biznesowych
+    **Select a mode from the left sidebar:**
+    - **Prompt Manager**: Manage prompts and templates
+    - **A/B Testing**: Compare two prompt versions with reasoning analysis
+    - **KB Creator**: Generate knowledge base snippets from business texts
     """)
 
     # API Key status
-    st.sidebar.title('⚙️ Konfiguracja')
+    st.sidebar.title('⚙️ Configuration')
 
     with st.sidebar:
         api_valid, api_message = check_api_key()
 
         if api_valid:
-            st.success('✅ API Key skonfigurowany')
+            st.success('✅ API Key configured')
         else:
-            st.error('❌ Problem z API Key')
+            st.error('❌ API Key problem')
             st.error(api_message)
             st.markdown("""
-            **Jak skonfigurować:**
-            1. Skopiuj `.env.example` do `.env`
-            2. Dodaj swój `GEMINI_API_KEY`
-            3. Zrestartuj aplikację
+            **How to configure:**
+            1. Copy `.env.example` to `.env`
+            2. Add your `GEMINI_API_KEY`
+            3. Restart the application
 
-            Klucz API możesz uzyskać: [Google AI Studio](https://aistudio.google.com/apikey)
+            Get your API key at: [Google AI Studio](https://aistudio.google.com/apikey)
             """)
 
     # Instructions
@@ -67,94 +65,88 @@ def main():
 
     with col1:
         st.subheader('📝 Knowledge Base Creator')
-        st.markdown("""
-        **Automatyzacja kreacji materiałów KB:**
-        - Wklejasz tekst biznesowy
-        - Model przetwarza go na snippety Q&A
-        - Dostajesz gotowe materiały do bazy wiedzy
+        with st.expander('📖 How to use KB Creator?'):
+            st.markdown("""
+            ### Step by step:
 
-        **Idealny dla:**
-        - Dokumentacji produktów
-        - Procedur biznesowych
-        - FAQ i help articles
-        - Materiałów szkoleniowych
-        """)
+            1. **Prepare text**:
+               - Copy documentation, procedures, or FAQ
+               - Can be raw text, markdown, or copied from a webpage
+
+            2. **Paste into Input field**:
+               - More context = better results
+               - No need to format the text
+
+            3. **(Optional) Adjust settings**:
+               - Temperature: lower = more deterministic
+               - System Prompt: change model instructions
+
+            4. **Click Generate**:
+               - Wait for results (usually 10-30 seconds)
+               - Snippets will appear on the right side
+
+            5. **Use the results**:
+               - Copy directly from the text field
+               - Download as .txt file
+               - Results are auto-saved in the `data/` folder
+
+            ### Example applications:
+            - Convert API documentation to Q&A
+            - Process business procedures
+            - Create FAQ from long texts
+            - Extract key information from reports
+            """)
 
     with col2:
         st.subheader('🔬 A/B Testing')
-        st.markdown("""
-        **Testowanie dwóch wersji promptów:**
-        - Definiujesz prompt A i prompt B
-        - Uruchamiasz N testów
-        - Model reasoning analizuje wyniki
-        - Dostajesz rekomendację + szczegółowy raport
+        with st.expander('📖 How to use A/B Testing?'):
+            st.markdown("""
+            ### Step by step:
 
-        **Idealny dla:**
-        - Optymalizacji promptów
-        - Porównania stylów (formal vs casual)
-        - Testowania różnych podejść
-        - Data-driven prompt engineering
-        """)
+            1. **Prepare two prompts**:
+               - Prompt A: first version
+               - Prompt B: second version (modified)
+               - Can differ in tone, style, instructions
 
-    # Quick Actions
-    st.markdown('---')
-    st.subheader('🚀 Quick Actions')
-    st.markdown('Szybki dostęp do głównych funkcji:')
+            2. **Define test case**:
+               - Sample user question
+               - Scenario to test
+               - Can include business context
 
-    col1, col2, col3 = st.columns(3)
+            3. **Set parameters**:
+               - Number of tests (1-50)
+               - Temperature (0.0-1.0)
+               - Optional: custom analysis prompt
 
-    with col1:
-        if st.button('📝 Prompt Manager', use_container_width=True, type='primary'):
-            st.switch_page('pages/0_prompt_manager.py')
-        st.caption('✨ Zarządzaj promptami, ładuj szablony')
+            4. **Run tests**:
+               - Click "Run A/B Tests"
+               - Wait for results (may take a few minutes)
+               - Progress bar will show progress
 
-    with col2:
-        if st.button('🔬 A/B Testing', use_container_width=True):
-            st.switch_page('pages/1_ab_testing.py')
-        st.caption('⚖️ Porównaj dwie wersje promptów')
+            5. **Analyze results**:
+               - View quick stats (basic metrics)
+               - Review detailed response table
+               - Read the reasoning report from Gemini Pro
 
-    with col3:
-        if st.button('📚 KB Creator', use_container_width=True):
-            st.switch_page('pages/2_kb_creator.py')
-        st.caption('📄 Generuj Q&A z dokumentacji')
+            6. **Make a decision**:
+               - Model will provide a recommendation
+               - You can manually compare responses in the table
+               - Save the report for later analysis
 
-    # Quick start guide
-    st.markdown('---')
-    st.subheader('📖 Quick Start Guide')
-
-    with st.expander('Jak zacząć?'):
-        st.markdown("""
-        ### 1. Upewnij się, że masz skonfigurowany API Key
-        - Sprawdź status w lewym panelu
-        - Jeśli potrzebujesz pomocy, zobacz dokumentację w README.md
-
-        ### 2. (Opcjonalnie) Dostosuj prompty
-        - Przejdź do **Prompt Manager**
-        - Edytuj domyślne prompty lub ładuj szablony
-        - Zapisz własne niestandardowe prompty
-
-        ### 3. Wybierz tryb pracy
-        - **A/B Testing** - porównaj dwie wersje promptów
-        - **KB Creator** - przetworz dokumentację na Q&A
-
-        ### 4. Postępuj zgodnie z instrukcjami na stronie
-        - Każda strona ma prosty interfejs krok po kroku
-        - Walidacja ostrzeże o potencjalnych problemach
-        - Szacowanie kosztów API przed uruchomieniem
-
-        ### 5. Analizuj wyniki
-        - KB snippety możesz skopiować lub pobrać
-        - Raporty A/B są zapisywane w folderze `reports/`
-        - Dane surowe (CSV) znajdziesz w folderze `data/`
-        """)
+            ### Example scenarios:
+            - Formal vs. Conversational tone
+            - Short vs. detailed instructions
+            - Different roles (assistant vs. expert)
+            - With/without examples in prompt
+            """)
 
     # Footer
     st.markdown('---')
     st.markdown(
         """
     <div style='text-align: center; color: #666;'>
-        <p>Powered by Google Gemini 2.0 Flash & 2.5 Pro</p>
-        <p>Aby zobaczyć pełną dokumentację, sprawdź <code>README.md</code></p>
+        <p>Powered by Google Gemini 2.5 Flash & 2.5 Pro</p>
+        <p>For complete documentation, check <code>README.md</code></p>
     </div>
     """,
         unsafe_allow_html=True,
