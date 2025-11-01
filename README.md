@@ -12,11 +12,43 @@ A Streamlit-based framework for A/B testing LLM prompts and automatically genera
 ## ⚡ Quick Start
 
 ### Prerequisites
-- Python 3.13+
-- **uv** package manager ([Install here](https://docs.astral.sh/uv/getting-started/installation/))
+- **Option A (Docker):** Docker and Docker Compose
+- **Option B (Local):** Python 3.13+ and **uv** package manager
 - Google Gemini API key ([Get one here](https://aistudio.google.com/apikey))
 
-### Installation
+### Option A: Run with Docker (Recommended)
+
+```bash
+# Clone repository
+git clone <your-repo-url>
+cd ab-prompt-testing-framework
+
+# Configure API key
+cp .env.example .env
+# Edit .env and add your GEMINI_API_KEY
+
+# Run with Docker
+docker compose up
+
+# Access the app at http://localhost:8501
+```
+
+**Features:**
+- ✅ Multi-stage optimized build
+- ✅ Built-in health checks with auto-restart
+- ✅ Persistent data storage (`data/` and `reports/` directories)
+- ✅ No Python/dependency installation needed
+
+**Docker Commands:**
+```bash
+docker compose up          # Start the app
+docker compose up -d       # Start in background
+docker compose down        # Stop the app
+docker compose logs -f     # View logs
+docker compose ps          # Check health status
+```
+
+### Option B: Run Locally (Development)
 
 ```bash
 # Clone repository
@@ -46,49 +78,6 @@ make serve
 The app will automatically open in your browser at `http://localhost:8501`
 
 **Alternative:** Use `make serve-headless` to run without auto-opening browser
-
-## 📖 How to Use
-
-### 1. Knowledge Base Creator
-1. Select **"KB Creator"** tab in the app
-2. Paste your business documentation
-3. (Optional) Customize the system prompt
-4. Click **"Generate Knowledge Base Snippets"**
-5. Download or copy the generated Q&A snippets
-
-**Example Input:**
-```
-Our Payment API supports credit cards, PayPal, and bank transfers.
-To process a payment, send POST to /api/v1/payments with amount,
-currency, and customer_id. Returns 200 with transaction_id on success.
-```
-
-**Example Output:**
-```
-Q: What payment methods does the API support?
-A: The API supports credit cards (default), PayPal, and bank transfers.
-
-Q: How do I send a payment request?
-A: Send POST to /api/v1/payments with amount, currency, and customer_id.
-
-Q: What does the API return on success?
-A: Returns status 200 with transaction_id.
-```
-
-### 2. A/B Testing
-1. Select **"A/B Testing"** tab
-2. Enter **Prompt A** (first version)
-3. Enter **Prompt B** (second version)
-4. Define your **test case** (question/scenario)
-5. Set number of tests (1-50)
-6. Click **"Run A/B Tests"**
-7. Review results table and AI-generated analysis report
-
-**Example:**
-- **Prompt A:** "You are a professional customer support assistant."
-- **Prompt B:** "You're a friendly customer support agent!"
-- **Test Case:** Customer asks about returning a damaged product
-- **Result:** After 20 tests, get statistical comparison + recommendation
 
 ## 🏗️ Project Structure
 
