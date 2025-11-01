@@ -16,7 +16,7 @@ RUN pip install --no-cache-dir \
     pydantic==2.10.0 \
     pydantic-settings==2.6.0 \
     python-dotenv==1.0.0 \
-    pandas==2.2.0
+    pandas==2.2.3
 
 # Stage 2: Runtime
 FROM python:3.13-slim
