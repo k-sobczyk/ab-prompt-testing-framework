@@ -23,3 +23,9 @@ class TestExecutionError(Exception):
     """Raised when A/B test execution fails."""
 
     pass
+
+
+class CSVProcessingError(Exception):
+    """Raised when CSV batch processing fails."""
+
+    pass

@@ -32,3 +32,10 @@ PRO_OUTPUT_COST = 0.00500
 MAX_CUSTOM_PROMPTS = 50  # maximum number of custom saved prompts
 PROMPT_VERSION_HISTORY_LIMIT = 5  # number of prompt versions to keep
 CUSTOM_PROMPTS_DIR = 'data/prompts'  # directory for custom prompt storage
+
+# CSV Batch Processing
+MAX_CSV_ROWS = 10000  # maximum number of rows to process in one batch
+DEFAULT_BATCH_SIZE = 5  # default number of rows to process in parallel
+MAX_CSV_FILE_SIZE_MB = 10  # maximum CSV file size in megabytes
+CSV_OUTPUT_COLUMN_DEFAULT = 'kb_snippet'  # default name for output column
+CSV_ERROR_COLUMN = 'kb_error'  # column name for storing processing errors
