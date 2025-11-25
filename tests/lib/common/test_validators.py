@@ -1,21 +1,9 @@
 """Unit tests for input validation functions."""
 
-import pandas as pd
-
-from app.lib.common.constants import (
-    MAX_CSV_FILE_SIZE_MB,
-    MAX_CSV_ROWS,
-    MAX_INPUT_LENGTH_KB,
-    MAX_TOKENS_WARNING,
-    MIN_INPUT_LENGTH_KB,
-)
 from app.lib.common.validators import (
     estimate_ab_cost,
     estimate_tokens,
     validate_ab_prompts,
-    validate_csv_batch_input,
-    validate_csv_file,
-    validate_kb_input,
     validate_prompt_content,
 )
 
@@ -49,54 +37,6 @@ class TestEstimateTokens:
         text = ' '.join(['word'] * 100)
         tokens = estimate_tokens(text)
         assert tokens == 133  # 100 / 0.75
-
-
-class TestValidateKBInput:
-    """Test KB input validation."""
-
-    def test_validate_kb_input_empty_string(self):
-        """Test validation fails for empty string."""
-        errors, warnings = validate_kb_input('')
-        assert len(errors) == 1
-        assert 'cannot be empty' in errors[0]
-
-    def test_validate_kb_input_whitespace_only(self):
-        """Test validation fails for whitespace only."""
-        errors, warnings = validate_kb_input('   \n\t  ')
-        assert len(errors) == 1
-        assert 'cannot be empty' in errors[0]
-
-    def test_validate_kb_input_too_short(self):
-        """Test validation warns for very short text."""
-        text = 'a' * 50  # Below MIN_INPUT_LENGTH_KB (100)
-        errors, warnings = validate_kb_input(text)
-        assert len(errors) == 0
-        assert len(warnings) == 1
-        assert 'very short' in warnings[0]
-        assert str(MIN_INPUT_LENGTH_KB) in warnings[0]
-
-    def test_validate_kb_input_too_long(self):
-        """Test validation warns for very long text."""
-        text = 'a' * (MAX_INPUT_LENGTH_KB + 1000)
-        errors, warnings = validate_kb_input(text)
-        assert len(errors) == 0
-        assert len(warnings) >= 1
-        assert any('very long' in w for w in warnings)
-
-    def test_validate_kb_input_high_token_count(self):
-        """Test validation warns for high token count."""
-        # Create text that estimates > MAX_TOKENS_WARNING
-        words_needed = int(MAX_TOKENS_WARNING * 0.75) + 100
-        text = ' '.join(['word'] * words_needed)
-        errors, warnings = validate_kb_input(text)
-        assert len(errors) == 0
-        assert any('tokens' in w for w in warnings)
-
-    def test_validate_kb_input_valid_text(self):
-        """Test validation passes for valid text."""
-        text = 'This is a valid business text ' * 20  # Around 120 chars
-        errors, warnings = validate_kb_input(text)
-        assert len(errors) == 0
 
 
 class TestValidateABPrompts:
@@ -225,120 +165,3 @@ Follow these guidelines carefully."""
         assert len(errors) == 0
 
 
-class TestValidateCSVFile:
-    """Test CSV file validation."""
-
-    def test_validate_csv_file_none(self):
-        """Test validation fails when no file provided."""
-        errors, warnings = validate_csv_file(None)
-        assert len(errors) == 1
-        assert 'No file' in errors[0]
-
-    def test_validate_csv_file_too_large(self):
-        """Test validation fails for oversized file."""
-
-        class MockFile:
-            name = 'test.csv'
-            size = (MAX_CSV_FILE_SIZE_MB + 1) * 1024 * 1024
-
-        errors, warnings = validate_csv_file(MockFile())
-        assert len(errors) >= 1
-        assert any('too large' in e.lower() for e in errors)
-
-    def test_validate_csv_file_wrong_extension(self):
-        """Test validation fails for non-CSV file."""
-
-        class MockFile:
-            name = 'test.txt'
-            size = 1024
-
-        errors, warnings = validate_csv_file(MockFile())
-        assert len(errors) >= 1
-        assert any('must be a CSV' in e for e in errors)
-
-    def test_validate_csv_file_valid(self):
-        """Test validation passes for valid CSV file."""
-
-        class MockFile:
-            name = 'test.csv'
-            size = 1024 * 1024  # 1 MB
-
-        errors, warnings = validate_csv_file(MockFile())
-        assert len(errors) == 0
-
-
-class TestValidateCSVBatchInput:
-    """Test CSV batch input validation."""
-
-    def test_validate_csv_batch_input_empty_dataframe(self):
-        """Test validation fails for empty DataFrame."""
-        df = pd.DataFrame()
-        errors, warnings = validate_csv_batch_input(df, 'text_column')
-        assert len(errors) == 1
-        assert 'empty' in errors[0].lower()
-
-    def test_validate_csv_batch_input_column_not_found(self):
-        """Test validation fails when column doesn't exist."""
-        df = pd.DataFrame({'col1': [1, 2, 3], 'col2': [4, 5, 6]})
-        errors, warnings = validate_csv_batch_input(df, 'nonexistent')
-        assert len(errors) >= 1
-        assert any('not found' in e for e in errors)
-
-    def test_validate_csv_batch_input_all_null_values(self):
-        """Test validation fails when all values are null."""
-        df = pd.DataFrame({'text_column': [None, None, None]})
-        errors, warnings = validate_csv_batch_input(df, 'text_column')
-        assert len(errors) >= 1
-        assert any('no valid' in e.lower() for e in errors)
-
-    def test_validate_csv_batch_input_too_many_rows(self):
-        """Test validation fails when exceeding max rows."""
-        df = pd.DataFrame({'text_column': ['text'] * (MAX_CSV_ROWS + 100)})
-        errors, warnings = validate_csv_batch_input(df, 'text_column')
-        assert len(errors) >= 1
-        assert any('Too many rows' in e for e in errors)
-
-    def test_validate_csv_batch_input_large_batch_warning(self):
-        """Test validation warns for large batches."""
-        df = pd.DataFrame({'text_column': ['text'] * 2000})
-        errors, warnings = validate_csv_batch_input(df, 'text_column')
-        assert len(errors) == 0
-        assert any('Large batch' in w for w in warnings)
-
-    def test_validate_csv_batch_input_high_cost_warning(self):
-        """Test validation warns for high estimated cost."""
-        # Create DataFrame with long texts
-        long_text = 'word ' * 500
-        df = pd.DataFrame({'text_column': [long_text] * 100})
-        errors, warnings = validate_csv_batch_input(df, 'text_column')
-        # Should have cost warning
-
-    def test_validate_csv_batch_input_very_long_texts(self):
-        """Test validation warns for very long individual texts."""
-        very_long_text = 'a' * 15000
-        df = pd.DataFrame({'text_column': ['short', very_long_text, 'short']})
-        errors, warnings = validate_csv_batch_input(df, 'text_column')
-        assert any('very long' in w.lower() for w in warnings)
-
-    def test_validate_csv_batch_input_some_null_values(self):
-        """Test validation warns when some values are null."""
-        df = pd.DataFrame({'text_column': ['text1', None, 'text3', None, 'text5']})
-        errors, warnings = validate_csv_batch_input(df, 'text_column')
-        assert len(errors) == 0
-        assert any('empty/null values' in w for w in warnings)
-        assert '2 rows' in ' '.join(warnings)
-
-    def test_validate_csv_batch_input_valid(self):
-        """Test validation passes for valid input."""
-        df = pd.DataFrame({'text_column': ['Valid business text'] * 50})
-        errors, warnings = validate_csv_batch_input(df, 'text_column')
-        assert len(errors) == 0
-
-    def test_validate_csv_batch_input_high_token_estimate(self):
-        """Test validation warns for high total token estimate."""
-        # Create DataFrame that estimates > MAX_TOKENS_WARNING
-        text = 'word ' * 1000  # Long text
-        num_rows = int(MAX_TOKENS_WARNING / 250) + 10
-        df = pd.DataFrame({'text_column': [text] * num_rows})
-        errors, warnings = validate_csv_batch_input(df, 'text_column')
-        # Should warn about tokens or size

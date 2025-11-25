@@ -7,7 +7,6 @@ import pytest
 
 from app.lib.common.constants import MAX_CUSTOM_PROMPTS
 from app.lib.prompts.ab_analysis_prompt import AB_ANALYSIS_PROMPT
-from app.lib.prompts.kb_system_prompt import KB_SYSTEM_PROMPT
 from app.lib.prompts.prompt_manager import PromptManager
 
 
@@ -80,14 +79,6 @@ class TestPromptManager:
 
         assert loaded_data == manager.prompts_cache
 
-    def test_get_default_prompt_kb(self):
-        """Test getting default KB prompt."""
-        manager = PromptManager(storage_path=str(Path('/tmp/test.json')))
-
-        prompt = manager.get_default_prompt('kb')
-
-        assert prompt == KB_SYSTEM_PROMPT
-
     def test_get_default_prompt_ab_analysis(self):
         """Test getting default A/B analysis prompt."""
         manager = PromptManager(storage_path=str(Path('/tmp/test.json')))
@@ -106,20 +97,20 @@ class TestPromptManager:
     def test_get_active_prompt_from_session_state(self):
         """Test getting active prompt from session state."""
         manager = PromptManager(storage_path=str(Path('/tmp/test.json')))
-        session_state = {'kb_system_prompt': 'Custom KB prompt from session'}
+        session_state = {'ab_analysis_prompt': 'Custom AB prompt from session'}
 
-        prompt = manager.get_active_prompt(session_state, 'kb')
+        prompt = manager.get_active_prompt(session_state, 'ab_analysis')
 
-        assert prompt == 'Custom KB prompt from session'
+        assert prompt == 'Custom AB prompt from session'
 
     def test_get_active_prompt_default_when_not_in_session(self):
         """Test getting active prompt returns default when not in session state."""
         manager = PromptManager(storage_path=str(Path('/tmp/test.json')))
         session_state = {}
 
-        prompt = manager.get_active_prompt(session_state, 'kb')
+        prompt = manager.get_active_prompt(session_state, 'ab_analysis')
 
-        assert prompt == KB_SYSTEM_PROMPT
+        assert prompt == AB_ANALYSIS_PROMPT
 
     def test_save_custom_prompt_success(self, tmp_path):
         """Test saving a custom prompt successfully."""
@@ -127,12 +118,12 @@ class TestPromptManager:
         manager = PromptManager(storage_path=str(storage_file))
 
         manager.save_custom_prompt(
-            name='my_prompt', content='This is a custom prompt for testing', category='kb', description='Test prompt'
+            name='my_prompt', content='This is a custom prompt for testing', category='ab', description='Test prompt'
         )
 
         assert 'my_prompt' in manager.prompts_cache
         assert manager.prompts_cache['my_prompt']['content'] == 'This is a custom prompt for testing'
-        assert manager.prompts_cache['my_prompt']['category'] == 'kb'
+        assert manager.prompts_cache['my_prompt']['category'] == 'ab'
         assert manager.prompts_cache['my_prompt']['description'] == 'Test prompt'
         assert 'created_at' in manager.prompts_cache['my_prompt']
         assert 'updated_at' in manager.prompts_cache['my_prompt']
@@ -146,7 +137,7 @@ class TestPromptManager:
         manager = PromptManager(storage_path=str(storage_file))
 
         with pytest.raises(ValueError, match='Prompt validation failed'):
-            manager.save_custom_prompt(name='invalid', content='', category='kb')
+            manager.save_custom_prompt(name='invalid', content='', category='ab')
 
     def test_save_custom_prompt_exceeds_limit(self, tmp_path):
         """Test saving custom prompt when limit reached raises error."""
@@ -157,7 +148,7 @@ class TestPromptManager:
         manager.prompts_cache = {f'prompt_{i}': {'content': 'test'} for i in range(MAX_CUSTOM_PROMPTS)}
 
         with pytest.raises(ValueError, match='Maximum custom prompts'):
-            manager.save_custom_prompt(name='one_too_many', content='Valid prompt content', category='kb')
+            manager.save_custom_prompt(name='one_too_many', content='Valid prompt content', category='ab')
 
     def test_list_custom_prompts_all(self, tmp_path):
         """Test listing all custom prompts."""
@@ -165,7 +156,7 @@ class TestPromptManager:
         manager = PromptManager(storage_path=str(storage_file))
 
         manager.prompts_cache = {
-            'prompt1': {'content': 'Content 1', 'category': 'kb', 'updated_at': '2025-01-02'},
+            'prompt1': {'content': 'Content 1', 'category': 'ab', 'updated_at': '2025-01-02'},
             'prompt2': {'content': 'Content 2', 'category': 'ab', 'updated_at': '2025-01-01'},
         }
 
@@ -182,22 +173,21 @@ class TestPromptManager:
         manager = PromptManager(storage_path=str(storage_file))
 
         manager.prompts_cache = {
-            'kb_prompt': {'content': 'KB content', 'category': 'kb'},
             'ab_prompt': {'content': 'AB content', 'category': 'ab'},
-            'kb_prompt2': {'content': 'KB content 2', 'category': 'kb'},
+            'ab_prompt2': {'content': 'AB content 2', 'category': 'ab'},
         }
 
-        kb_prompts = manager.list_custom_prompts(category='kb')
+        ab_prompts = manager.list_custom_prompts(category='ab')
 
-        assert len(kb_prompts) == 2
-        assert all(p['category'] == 'kb' for p in kb_prompts)
+        assert len(ab_prompts) == 2
+        assert all(p['category'] == 'ab' for p in ab_prompts)
 
     def test_get_custom_prompt_exists(self, tmp_path):
         """Test getting an existing custom prompt."""
         storage_file = tmp_path / 'prompts.json'
         manager = PromptManager(storage_path=str(storage_file))
 
-        manager.prompts_cache = {'test_prompt': {'content': 'Test content', 'category': 'kb'}}
+        manager.prompts_cache = {'test_prompt': {'content': 'Test content', 'category': 'ab'}}
 
         prompt = manager.get_custom_prompt('test_prompt')
 
@@ -281,18 +271,6 @@ class TestPromptManager:
         with pytest.raises(ValueError, match='Prompt validation failed'):
             manager.update_custom_prompt('test_prompt', content='')
 
-    def test_reset_to_default_kb(self, tmp_path):
-        """Test resetting KB prompt to default."""
-        storage_file = tmp_path / 'prompts.json'
-        manager = PromptManager(storage_path=str(storage_file))
-
-        session_state = {'kb_system_prompt': 'Custom prompt'}
-
-        default = manager.reset_to_default(session_state, 'kb')
-
-        assert default == KB_SYSTEM_PROMPT
-        assert session_state['kb_system_prompt'] == KB_SYSTEM_PROMPT
-
     def test_reset_to_default_ab_analysis(self, tmp_path):
         """Test resetting A/B analysis prompt to default."""
         storage_file = tmp_path / 'prompts.json'
@@ -311,7 +289,7 @@ class TestPromptManager:
         manager = PromptManager(storage_path=str(storage_file))
 
         manager.prompts_cache = {
-            'prompt1': {'content': 'Content 1', 'category': 'kb'},
+            'prompt1': {'content': 'Content 1', 'category': 'ab'},
             'prompt2': {'content': 'Content 2', 'category': 'ab'},
         }
 
@@ -340,7 +318,7 @@ class TestPromptManager:
 
         manager.prompts_cache = {'existing': {'content': 'Existing'}}
 
-        import_data = json.dumps({'new_prompt': {'content': 'New content', 'category': 'kb'}})
+        import_data = json.dumps({'new_prompt': {'content': 'New content', 'category': 'ab'}})
 
         count = manager.import_prompts(import_data, merge=True)
 

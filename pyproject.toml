@@ -3,9 +3,8 @@ name = "ab-prompt-testing-framework"
 version = "0.1.0"
 description = "Internal A/B prompt testing framework."
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.12"
 dependencies = [
-    "streamlit==1.40.0",
     "google-generativeai==0.8.0",
     "pydantic==2.10.0",
     "pydantic-settings==2.6.0",
@@ -42,7 +41,7 @@ asyncio_mode = "auto"
 
 [tool.ruff]
 line-length = 120
-target-version = "py313"
+target-version = "py312"
 include = ["app/**/*.py", "tests/**/*.py"]
 exclude = []
 

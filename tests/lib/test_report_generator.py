@@ -5,8 +5,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from app.lib.ab_tester import ABTestResult
 from app.lib.report_generator import ReportGenerator
+from app.lib.variant_tester import TestResult
 
 
 class TestReportGenerator:
@@ -26,49 +26,47 @@ class TestReportGenerator:
 
     def test_prepare_analysis_prompt_default(self):
         """Test preparing analysis prompt with default instructions."""
+        prompts = {'variant_1': 'Prompt 1', 'variant_2': 'Prompt 2'}
         results = [
             {
                 'test_number': 1,
-                'prompt_version': 'A',
-                'prompt': 'Prompt A',
+                'prompt_version': 'variant_1',
+                'prompt': 'Prompt 1',
                 'test_case': 'Test case',
-                'response': 'Response A',
+                'response': 'Response 1',
                 'response_length': 10,
                 'timestamp': '2025-01-01T00:00:00',
             },
             {
                 'test_number': 1,
-                'prompt_version': 'B',
-                'prompt': 'Prompt B',
+                'prompt_version': 'variant_2',
+                'prompt': 'Prompt 2',
                 'test_case': 'Test case',
-                'response': 'Response B',
+                'response': 'Response 2',
                 'response_length': 10,
                 'timestamp': '2025-01-01T00:00:01',
             },
         ]
 
-        result = ABTestResult(
-            prompt_a='Prompt A', prompt_b='Prompt B', test_case='Test case', num_tests=1, results=results
-        )
+        result = TestResult(prompts=prompts, test_case='Test case', num_tests=1, results=results)
 
         generator = ReportGenerator(client=Mock())
         prompt = generator._prepare_analysis_prompt(result=result, custom_instructions=None)
 
-        assert 'Prompt A' in prompt
-        assert 'Prompt B' in prompt
+        assert 'Prompt 1' in prompt
+        assert 'Prompt 2' in prompt
         assert 'Test case' in prompt
         assert 'test_number' in prompt
         assert 'prompt_version' in prompt
 
     def test_prepare_analysis_prompt_custom_instructions(self):
         """Test preparing analysis prompt with custom instructions."""
+        prompts = {'variant_1': 'Prompt 1'}
         results = [
-            {'test_number': 1, 'prompt_version': 'A', 'response': 'Response A'},
+            {'test_number': 1, 'prompt_version': 'variant_1', 'response': 'Response 1'},
         ]
 
-        result = ABTestResult(
-            prompt_a='Prompt A', prompt_b='Prompt B', test_case='Test case', num_tests=1, results=results
-        )
+        result = TestResult(prompts=prompts, test_case='Test case', num_tests=1, results=results)
 
         generator = ReportGenerator(client=Mock())
         custom_instructions = 'Focus on response length and quality'
@@ -78,14 +76,13 @@ class TestReportGenerator:
 
     def test_generate_report_success(self):
         """Test successful report generation."""
+        prompts = {'variant_1': 'Prompt 1', 'variant_2': 'Prompt 2'}
         results = [
-            {'test_number': 1, 'prompt_version': 'A', 'response': 'Response A'},
-            {'test_number': 1, 'prompt_version': 'B', 'response': 'Response B'},
+            {'test_number': 1, 'prompt_version': 'variant_1', 'response': 'Response 1'},
+            {'test_number': 1, 'prompt_version': 'variant_2', 'response': 'Response 2'},
         ]
 
-        result = ABTestResult(
-            prompt_a='Prompt A', prompt_b='Prompt B', test_case='Test case', num_tests=1, results=results
-        )
+        result = TestResult(prompts=prompts, test_case='Test case', num_tests=1, results=results)
 
         mock_client = Mock()
         mock_client.generate_with_pro.return_value = '## Analysis\n\nDetailed analysis here.'
@@ -101,7 +98,8 @@ class TestReportGenerator:
 
     def test_generate_report_no_results(self):
         """Test report generation fails when no results."""
-        result = ABTestResult(prompt_a='Prompt A', prompt_b='Prompt B', test_case='Test case', num_tests=0, results=[])
+        prompts = {'variant_1': 'Prompt 1'}
+        result = TestResult(prompts=prompts, test_case='Test case', num_tests=0, results=[])
 
         generator = ReportGenerator(client=Mock())
 
@@ -110,11 +108,10 @@ class TestReportGenerator:
 
     def test_generate_report_api_error(self):
         """Test report generation handles API errors."""
-        results = [{'test_number': 1, 'prompt_version': 'A', 'response': 'Response A'}]
+        prompts = {'variant_1': 'Prompt 1'}
+        results = [{'test_number': 1, 'prompt_version': 'variant_1', 'response': 'Response 1'}]
 
-        result = ABTestResult(
-            prompt_a='Prompt A', prompt_b='Prompt B', test_case='Test case', num_tests=1, results=results
-        )
+        result = TestResult(prompts=prompts, test_case='Test case', num_tests=1, results=results)
 
         mock_client = Mock()
         mock_client.generate_with_pro.side_effect = Exception('API timeout')
@@ -126,11 +123,10 @@ class TestReportGenerator:
 
     def test_generate_report_custom_temperature(self):
         """Test report generation uses custom temperature."""
-        results = [{'test_number': 1, 'prompt_version': 'A', 'response': 'Response A'}]
+        prompts = {'variant_1': 'Prompt 1'}
+        results = [{'test_number': 1, 'prompt_version': 'variant_1', 'response': 'Response 1'}]
 
-        result = ABTestResult(
-            prompt_a='Prompt A', prompt_b='Prompt B', test_case='Test case', num_tests=1, results=results
-        )
+        result = TestResult(prompts=prompts, test_case='Test case', num_tests=1, results=results)
 
         mock_client = Mock()
         mock_client.generate_with_pro.return_value = 'Analysis report'
@@ -151,7 +147,7 @@ class TestReportGenerator:
 
         assert Path(saved_path).exists()
         assert Path(saved_path).parent == tmp_path
-        assert 'ab_analysis_report' in Path(saved_path).name
+        assert 'variant_analysis_report' in Path(saved_path).name
         assert Path(saved_path).suffix == '.md'
 
         # Verify content
@@ -192,14 +188,13 @@ class TestReportGenerator:
 
     def test_generate_and_save(self, tmp_path):
         """Test generate_and_save combines generation and saving."""
+        prompts = {'variant_1': 'Prompt 1', 'variant_2': 'Prompt 2'}
         results = [
-            {'test_number': 1, 'prompt_version': 'A', 'response': 'Response A'},
-            {'test_number': 1, 'prompt_version': 'B', 'response': 'Response B'},
+            {'test_number': 1, 'prompt_version': 'variant_1', 'response': 'Response 1'},
+            {'test_number': 1, 'prompt_version': 'variant_2', 'response': 'Response 2'},
         ]
 
-        result = ABTestResult(
-            prompt_a='Prompt A', prompt_b='Prompt B', test_case='Test case', num_tests=1, results=results
-        )
+        result = TestResult(prompts=prompts, test_case='Test case', num_tests=1, results=results)
 
         mock_client = Mock()
         mock_client.generate_with_pro.return_value = '# Analysis Report\n\nDetailed analysis.'
@@ -220,108 +215,58 @@ class TestReportGenerator:
 
     def test_generate_summary_basic(self):
         """Test basic summary generation."""
+        prompts = {'variant_1': 'Prompt 1', 'variant_2': 'Prompt 2'}
         results = [
-            {'test_number': 1, 'prompt_version': 'A', 'response': 'Short A', 'response_length': 7},
-            {'test_number': 2, 'prompt_version': 'A', 'response': 'Medium A', 'response_length': 8},
-            {'test_number': 1, 'prompt_version': 'B', 'response': 'Very long B response', 'response_length': 20},
-            {'test_number': 2, 'prompt_version': 'B', 'response': 'Another long B', 'response_length': 15},
+            {'test_number': 1, 'prompt_version': 'variant_1', 'response': 'Short 1', 'response_length': 7},
+            {'test_number': 2, 'prompt_version': 'variant_1', 'response': 'Medium 1', 'response_length': 8},
+            {'test_number': 1, 'prompt_version': 'variant_2', 'response': 'Very long 2 response', 'response_length': 20},
+            {'test_number': 2, 'prompt_version': 'variant_2', 'response': 'Another long 2', 'response_length': 15},
         ]
 
-        result = ABTestResult(
-            prompt_a='Prompt A', prompt_b='Prompt B', test_case='Test case', num_tests=2, results=results
-        )
+        result = TestResult(prompts=prompts, test_case='Test case', num_tests=2, results=results)
 
         generator = ReportGenerator(client=Mock())
         summary = generator.generate_summary(result=result)
 
         assert summary['total_tests'] == 2
-        assert 'prompt_a' in summary
-        assert 'prompt_b' in summary
-        assert summary['prompt_a']['avg_length'] == 7.5  # (7 + 8) / 2
-        assert summary['prompt_b']['avg_length'] == 17.5  # (20 + 15) / 2
-        assert summary['prompt_a']['min_length'] == 7
-        assert summary['prompt_a']['max_length'] == 8
-        assert summary['prompt_b']['min_length'] == 15
-        assert summary['prompt_b']['max_length'] == 20
+        assert summary['num_variants'] == 2
+        assert 'variants' in summary
+        assert 'variant_1' in summary['variants']
+        assert 'variant_2' in summary['variants']
+        assert summary['variants']['variant_1']['avg_length'] == 7.5  # (7 + 8) / 2
+        assert summary['variants']['variant_2']['avg_length'] == 17.5  # (20 + 15) / 2
+        assert summary['variants']['variant_1']['min_length'] == 7
+        assert summary['variants']['variant_1']['max_length'] == 8
+        assert summary['variants']['variant_2']['min_length'] == 15
+        assert summary['variants']['variant_2']['max_length'] == 20
 
-    def test_generate_summary_length_difference(self):
-        """Test summary calculates length difference percentage."""
+    def test_generate_summary_empty_variant_results(self):
+        """Test summary handles variant with no data."""
+        prompts = {'variant_1': 'Prompt 1', 'variant_2': 'Prompt 2'}
+        # Only variant_1 has results
         results = [
-            {'test_number': 1, 'prompt_version': 'A', 'response': 'A', 'response_length': 100},
-            {'test_number': 1, 'prompt_version': 'B', 'response': 'B', 'response_length': 150},
+            {'test_number': 1, 'prompt_version': 'variant_1', 'response': 'Response 1', 'response_length': 10},
         ]
 
-        result = ABTestResult(
-            prompt_a='Prompt A', prompt_b='Prompt B', test_case='Test case', num_tests=1, results=results
-        )
-
-        generator = ReportGenerator(client=Mock())
-        summary = generator.generate_summary(result=result)
-
-        # B is 50% longer than A
-        assert summary['length_difference_pct'] == pytest.approx(50.0, abs=0.1)
-
-    def test_generate_summary_zero_baseline(self):
-        """Test summary handles zero baseline gracefully."""
-        results = [
-            {'test_number': 1, 'prompt_version': 'A', 'response': '', 'response_length': 0},
-            {'test_number': 1, 'prompt_version': 'B', 'response': 'Response', 'response_length': 8},
-        ]
-
-        result = ABTestResult(
-            prompt_a='Prompt A', prompt_b='Prompt B', test_case='Test case', num_tests=1, results=results
-        )
-
-        generator = ReportGenerator(client=Mock())
-        summary = generator.generate_summary(result=result)
-
-        # Cannot calculate percentage with zero baseline
-        assert summary['length_difference_pct'] is None
-
-    def test_generate_summary_empty_dataframe_sections(self):
-        """Test summary handles sections with no data."""
-        # Only A results, no B results
-        results = [
-            {'test_number': 1, 'prompt_version': 'A', 'response': 'Response A', 'response_length': 10},
-        ]
-
-        result = ABTestResult(
-            prompt_a='Prompt A', prompt_b='Prompt B', test_case='Test case', num_tests=1, results=results
-        )
+        result = TestResult(prompts=prompts, test_case='Test case', num_tests=1, results=results)
 
         generator = ReportGenerator(client=Mock())
         summary = generator.generate_summary(result=result)
 
         assert summary['total_tests'] == 1
-        assert summary['prompt_a']['avg_length'] == 10
-        # B should have NaN values handled appropriately
-
-    def test_generate_summary_negative_difference(self):
-        """Test summary calculates negative percentage when B is shorter."""
-        results = [
-            {'test_number': 1, 'prompt_version': 'A', 'response': 'A', 'response_length': 200},
-            {'test_number': 1, 'prompt_version': 'B', 'response': 'B', 'response_length': 100},
-        ]
-
-        result = ABTestResult(
-            prompt_a='Prompt A', prompt_b='Prompt B', test_case='Test case', num_tests=1, results=results
-        )
-
-        generator = ReportGenerator(client=Mock())
-        summary = generator.generate_summary(result=result)
-
-        # B is 50% shorter than A
-        assert summary['length_difference_pct'] == pytest.approx(-50.0, abs=0.1)
+        assert summary['num_variants'] == 2
+        assert summary['variants']['variant_1']['avg_length'] == 10
+        # variant_2 should have 0 values
+        assert summary['variants']['variant_2']['avg_length'] == 0.0
 
     def test_generate_report_includes_metadata(self):
         """Test generated report includes metadata header."""
+        prompts = {'variant_1': 'Prompt 1'}
         results = [
-            {'test_number': 1, 'prompt_version': 'A', 'response': 'Response A'},
+            {'test_number': 1, 'prompt_version': 'variant_1', 'response': 'Response 1'},
         ]
 
-        result = ABTestResult(
-            prompt_a='Prompt A', prompt_b='Prompt B', test_case='My test case', num_tests=1, results=results
-        )
+        result = TestResult(prompts=prompts, test_case='My test case', num_tests=1, results=results)
 
         mock_client = Mock()
         mock_client.generate_with_pro.return_value = 'Analysis content'
