@@ -13,28 +13,13 @@ class TestGeminiClient:
     """Test suite for GeminiClient."""
 
     @patch('app.lib.services.gemini.genai')
-    @patch('app.lib.services.gemini.Settings')
-    def test_init_with_api_key(self, mock_settings, mock_genai):
-        """Test GeminiClient initialization with explicit API key."""
-        client = GeminiClient(api_key='test-key-123')
-
-        assert client.api_key == 'test-key-123'
-        assert client.flash_model_name == GEMINI_FLASH_MODEL
-        assert client.pro_model_name == GEMINI_PRO_MODEL
-        mock_genai.configure.assert_called_once_with(api_key='test-key-123')
-
-    @patch('app.lib.services.gemini.genai')
-    @patch('app.lib.services.gemini.Settings')
-    def test_init_without_api_key_uses_settings(self, mock_settings, mock_genai):
-        """Test GeminiClient initialization without API key uses Settings."""
-        mock_settings_instance = Mock()
-        mock_settings_instance.gemini_api_key = 'settings-key-456'
-        mock_settings.return_value = mock_settings_instance
-
+    def test_init_uses_adc(self, mock_genai):
+        """Test GeminiClient initialization uses ADC authentication."""
         client = GeminiClient()
 
-        assert client.api_key == 'settings-key-456'
-        mock_genai.configure.assert_called_once_with(api_key='settings-key-456')
+        assert client.flash_model_name == GEMINI_FLASH_MODEL
+        assert client.pro_model_name == GEMINI_PRO_MODEL
+        mock_genai.configure.assert_called_once_with(api_key=None)
 
     @patch('app.lib.services.gemini.genai')
     def test_generate_with_pro_success(self, mock_genai):
@@ -46,7 +31,7 @@ class TestGeminiClient:
         mock_genai.GenerativeModel.return_value = mock_model
         mock_genai.configure = Mock()
 
-        client = GeminiClient(api_key='test-key')
+        client = GeminiClient()
         client.pro_model = mock_model
 
         result = client.generate_with_pro(
@@ -69,7 +54,7 @@ class TestGeminiClient:
         mock_genai.GenerativeModel.return_value = mock_model
         mock_genai.configure = Mock()
 
-        client = GeminiClient(api_key='test-key')
+        client = GeminiClient()
         client.pro_model = mock_model
 
         with pytest.raises(EmptyResponseError, match='Empty or invalid response'):
@@ -85,7 +70,7 @@ class TestGeminiClient:
         mock_genai.GenerativeModel.return_value = mock_model
         mock_genai.configure = Mock()
 
-        client = GeminiClient(api_key='test-key')
+        client = GeminiClient()
         client.pro_model = mock_model
 
         with pytest.raises(EmptyResponseError, match='Empty or invalid response'):
@@ -99,7 +84,7 @@ class TestGeminiClient:
         mock_genai.GenerativeModel.return_value = mock_model
         mock_genai.configure = Mock()
 
-        client = GeminiClient(api_key='test-key')
+        client = GeminiClient()
         client.pro_model = mock_model
 
         with pytest.raises(GeminiAPIError, match='Gemini Pro API error: API connection failed'):
@@ -115,7 +100,7 @@ class TestGeminiClient:
         mock_genai.GenerativeModel.return_value = mock_model
         mock_genai.configure = Mock()
 
-        client = GeminiClient(api_key='test-key')
+        client = GeminiClient()
         client.pro_model = mock_model
 
         result = client.generate_with_pro(prompt='Test prompt', temperature=0.7, max_tokens=None)
@@ -137,7 +122,7 @@ class TestGeminiClient:
         mock_genai.GenerativeModel.return_value = mock_model
         mock_genai.configure = Mock()
 
-        client = GeminiClient(api_key='test-key')
+        client = GeminiClient()
         client.flash_model = mock_model
 
         result = await client.generate_with_flash_async(
@@ -164,7 +149,7 @@ class TestGeminiClient:
         mock_genai.GenerativeModel.return_value = mock_model
         mock_genai.configure = Mock()
 
-        client = GeminiClient(api_key='test-key')
+        client = GeminiClient()
         client.flash_model = mock_model
 
         with pytest.raises(EmptyResponseError, match='Empty or invalid response'):
@@ -181,7 +166,7 @@ class TestGeminiClient:
         mock_genai.GenerativeModel.return_value = mock_model
         mock_genai.configure = Mock()
 
-        client = GeminiClient(api_key='test-key')
+        client = GeminiClient()
         client.flash_model = mock_model
 
         with pytest.raises(GeminiAPIError, match='Gemini Flash async API error: Async API failed'):
@@ -200,7 +185,7 @@ class TestGeminiClient:
         mock_genai.GenerativeModel.return_value = mock_model
         mock_genai.configure = Mock()
 
-        client = GeminiClient(api_key='test-key')
+        client = GeminiClient()
         client.flash_model = mock_model
 
         result = await client.generate_with_flash_async(prompt='Test prompt', system_instruction=None)
@@ -219,7 +204,7 @@ class TestGeminiClient:
         mock_genai.GenerativeModel.return_value = mock_model
         mock_genai.configure = Mock()
 
-        client = GeminiClient(api_key='test-key')
+        client = GeminiClient()
         client.pro_model = mock_model
 
         result = client.generate_with_pro(prompt='Test prompt', system_instruction=None)
@@ -240,7 +225,7 @@ class TestGeminiClient:
         mock_genai.GenerativeModel.return_value = mock_new_model
         mock_genai.configure = Mock()
 
-        client = GeminiClient(api_key='test-key')
+        client = GeminiClient()
         client.pro_model = mock_cached_model
 
         result = client.generate_with_pro(prompt='Test prompt', system_instruction='Custom instruction')

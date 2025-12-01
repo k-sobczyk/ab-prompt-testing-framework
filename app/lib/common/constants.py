@@ -5,7 +5,6 @@ MIN_TESTS = 1
 MAX_TESTS = 50
 
 # Temperature defaults
-DEFAULT_TEMPERATURE_REPORT = 0.5
 DEFAULT_TEMPERATURE_TESTING = 0.7
 
 # Gemini model names
@@ -14,7 +13,6 @@ GEMINI_PRO_MODEL = 'gemini-2.5-pro'
 
 # Default directories
 DEFAULT_OUTPUT_DIR = 'data'
-DEFAULT_REPORT_DIR = 'reports'
 
 # Input validation limits
 MAX_TOKENS_WARNING = 10000  # warn if estimated tokens exceed this

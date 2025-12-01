@@ -1,6 +1,6 @@
 # 🧪 Variant Prompt Testing Framework
 
-A lightweight Python framework for testing multiple LLM prompt variants with statistical analysis and AI-powered recommendations. Built with Google Gemini 2.0 Flash and 2.0 Pro.
+A lightweight Python framework for testing multiple LLM prompt variants. Built with Google Gemini 2.0 Flash and 2.5 Flash.
 
 ## 🎯 What It Does
 
@@ -8,7 +8,7 @@ Test and compare **any number** of prompt variants (not just A/B!) to find the b
 
 - **N-Variant Testing** - Compare 2, 3, 5, or more prompt variants simultaneously
 - **Parallel Execution** - All tests run asynchronously for maximum performance
-- **AI-Powered Analysis** - Get detailed recommendations from Gemini Pro
+- **CSV Results** - Export all test results for analysis
 - **Simple Configuration** - Edit prompts in Python files, run tests via script
 
 ## ⚡ Quick Start
@@ -16,9 +16,8 @@ Test and compare **any number** of prompt variants (not just A/B!) to find the b
 ### Prerequisites
 - Python 3.12+
 - **uv** package manager
-- **Authentication:** Choose one of:
-  - Google Gemini API key ([Get one here](https://aistudio.google.com/apikey))
-  - Google Cloud account with ADC (Application Default Credentials)
+- **Google Cloud SDK** - [Install here](https://cloud.google.com/sdk/docs/install)
+- **Google Cloud account** with Generative AI API enabled
 
 ### Installation
 
@@ -39,9 +38,8 @@ source .venv/bin/activate
 # Install dependencies
 make install
 
-# Configure authentication
-cp .env.example .env
-# Edit .env and add your GEMINI_API_KEY from https://aistudio.google.com/apikey
+# Authenticate with Google Cloud
+gcloud auth application-default login
 ```
 
 ## 🚀 Usage
@@ -106,9 +104,6 @@ TEMPERATURE = 0.7
 
 # Variants directory (where your variant_*.py files are located)
 VARIANTS_DIR = Path('app/lib/prompts/variants')
-
-# Whether to generate AI analysis report
-GENERATE_ANALYSIS = True
 ```
 
 ### 3. Run Tests
@@ -152,9 +147,6 @@ Test Summary:
   • Successful: 20
   • Errors: 0
 
-Generating AI analysis report...
-✓ Report generated: reports/variant_analysis_report_20251125_103045.md
-
 ================================================================================
 TESTING COMPLETE
 ================================================================================
@@ -166,12 +158,6 @@ TESTING COMPLETE
 - All test responses with metadata
 - Response lengths and timestamps
 - Import into Excel/Google Sheets for further analysis
-
-**AI Analysis Report** (`reports/variant_analysis_report_*.md`):
-- Executive summary with clear recommendation
-- Statistical comparison of variants
-- Qualitative analysis of tone and style
-- Suggestions for improvements
 
 ## 🏗️ Project Structure
 
@@ -186,14 +172,11 @@ ab-prompt-testing-framework/
 │       │   │   ├── variant_1.py
 │       │   │   ├── variant_2.py
 │       │   │   └── variant_N.py
-│       │   ├── loader.py              # Dynamic variant loader
-│       │   └── analysis_prompt.py     # AI analysis prompt
+│       │   └── loader.py              # Dynamic variant loader
 │       ├── common/                    # Constants, settings, errors
-│       ├── variant_tester.py          # Core testing logic
-│       └── report_generator.py        # Report generation
+│       └── variant_tester.py          # Core testing logic
 │
 ├── data/                               # Generated CSV results
-├── reports/                            # Generated markdown reports
 ├── tests/                              # Test suite
 ├── run_tests.py                        # Main test runner script
 ├── .env                                # Your API key (don't commit!)
@@ -203,35 +186,39 @@ ab-prompt-testing-framework/
 └── README.md
 ```
 
-## 🔐 Authentication Options
+## 🔐 Authentication
 
-### Method 1: API Key (Recommended for Local Development)
+This project uses **Google Cloud Application Default Credentials (ADC)** for authentication.
 
-1. Get API key from [Google AI Studio](https://aistudio.google.com/apikey)
-2. Copy `.env.example` to `.env`
-3. Add your key: `GEMINI_API_KEY=your_key_here`
+### Setup Steps:
 
-**Pros:** Simple, quick setup
-**Cons:** API key stored in file
+1. **Install Google Cloud SDK**
+   ```bash
+   # Download from: https://cloud.google.com/sdk/docs/install
+   ```
 
-### Method 2: Google Cloud ADC (Recommended for Production)
+2. **Authenticate**
+   ```bash
+   gcloud auth application-default login
+   ```
 
-1. Install [Google Cloud SDK](https://cloud.google.com/sdk/docs/install)
-2. Authenticate: `gcloud auth application-default login`
-3. Enable Generative AI API in your GCP project
-4. Remove or comment out `GEMINI_API_KEY` in `.env`
+3. **Enable Generative AI API**
+   - Visit: https://console.cloud.google.com/apis/library/generativelanguage.googleapis.com
+   - Enable the API for your GCP project
 
-**Pros:** More secure, no hardcoded credentials, works with service accounts
-**Cons:** Requires Google Cloud setup
+4. **Verify authentication**
+   ```bash
+   python verify_auth.py
+   ```
 
-**Requirements for ADC:**
+### Requirements:
 - Google Cloud project with Generative AI API enabled
 - Appropriate IAM permissions (e.g., `roles/aiplatform.user`)
 - For production: Use Service Account or Workload Identity
 
 ## 🛠️ Tech Stack
 
-- **AI Models:** Google Gemini 2.0 Flash (generation) + 2.0 Pro (analysis)
+- **AI Models:** Google Gemini 2.0 Flash and 2.5 Flash
 - **Language:** Python 3.12+
 - **Async:** Full async/await support for parallel API calls
 - **Package Manager:** uv (fast Python package manager)
@@ -328,14 +315,6 @@ for test_case in test_cases:
     tester.save_results(result, filename=f'test_{i}.csv')
 ```
 
-### Skip AI Analysis
-
-To save costs, disable AI analysis in `run_tests.py`:
-
-```python
-GENERATE_ANALYSIS = False
-```
-
 ## 📊 Understanding Results
 
 ### CSV Results
@@ -349,16 +328,11 @@ Each row contains:
 - `response_length`: Character count of response
 - `timestamp`: When the test ran
 
-### AI Analysis Report
-
-The Gemini Pro model analyzes all results and provides:
-
-1. **Executive Summary** - Quick recommendation
-2. **Statistical Analysis** - Response lengths, consistency
-3. **Qualitative Analysis** - Tone, style, structure
-4. **Key Differences** - What makes each variant unique
-5. **Contextual Analysis** - Which works best for your use case
-6. **Recommendations** - Actionable next steps
+You can import the CSV results into Excel, Google Sheets, or your preferred analysis tool to:
+- Compare response lengths across variants
+- Analyze response consistency
+- Identify patterns in model outputs
+- Make data-driven decisions about which variant performs best
 
 ## 🤝 Contributing
 

@@ -1,56 +1,35 @@
 """Google Gemini API Client - handles Gemini 2.0 Flash and 2.5 Pro models.
 
-Authentication methods (in order of precedence):
-1. Direct API key passed to __init__
-2. GEMINI_API_KEY from .env file
-3. Google Cloud Application Default Credentials (ADC)
+Authentication:
+Google Cloud Application Default Credentials (ADC) - requires 'gcloud auth application-default login'
 """
 
 import google.generativeai as genai
 
 from app.lib.common.constants import GEMINI_FLASH_MODEL, GEMINI_PRO_MODEL
 from app.lib.common.errors import EmptyResponseError, GeminiAPIError
-from app.lib.common.settings import Settings
 
 
 class GeminiClient:
     """Client for interacting with Google Gemini API.
 
-    Supports two authentication methods:
-    1. API Key - Direct authentication via GEMINI_API_KEY
-    2. ADC - Google Cloud Application Default Credentials (gcloud auth application-default login)
+    Uses Google Cloud Application Default Credentials (ADC) for authentication.
+    Run 'gcloud auth application-default login' before using this client.
     """
 
-    def __init__(self, api_key: str | None = None):
-        """Initialize Gemini client.
+    def __init__(self):
+        """Initialize Gemini client with ADC authentication.
 
-        Args:
-            api_key: Optional API key. If not provided, tries to load from Settings,
-                    then falls back to Google Cloud ADC.
-
-        Authentication priority:
-        1. api_key parameter (if provided)
-        2. GEMINI_API_KEY from .env file (via Settings)
-        3. Google Cloud ADC (if gcloud auth application-default login was run)
+        Requires:
+            - Google Cloud SDK installed
+            - Authenticated via 'gcloud auth application-default login'
+            - Generative AI API enabled in your GCP project
         """
-        # Try to get API key from parameter or settings
-        if api_key:
-            self.api_key = api_key
-            self.use_adc = False
-        else:
-            settings = Settings()  # type: ignore
-            self.api_key = settings.gemini_api_key
-            self.use_adc = self.api_key is None
-
         self.flash_model_name = GEMINI_FLASH_MODEL
         self.pro_model_name = GEMINI_PRO_MODEL
 
-        # Configure genai with API key or ADC
-        if self.use_adc:
-            # When api_key is None, genai will automatically use ADC
-            genai.configure(api_key=None)
-        else:
-            genai.configure(api_key=self.api_key)
+        # Configure genai to use ADC (api_key=None)
+        genai.configure(api_key=None)
 
         self.flash_model = genai.GenerativeModel(self.flash_model_name)
         self.pro_model = genai.GenerativeModel(self.pro_model_name)

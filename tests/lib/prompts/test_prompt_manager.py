@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 from app.lib.common.constants import MAX_CUSTOM_PROMPTS
-from app.lib.prompts.ab_analysis_prompt import AB_ANALYSIS_PROMPT
 from app.lib.prompts.prompt_manager import PromptManager
 
 
@@ -79,38 +78,12 @@ class TestPromptManager:
 
         assert loaded_data == manager.prompts_cache
 
-    def test_get_default_prompt_ab_analysis(self):
-        """Test getting default A/B analysis prompt."""
-        manager = PromptManager(storage_path=str(Path('/tmp/test.json')))
-
-        prompt = manager.get_default_prompt('ab_analysis')
-
-        assert prompt == AB_ANALYSIS_PROMPT
-
     def test_get_default_prompt_invalid_type(self):
         """Test getting default prompt with invalid type raises error."""
         manager = PromptManager(storage_path=str(Path('/tmp/test.json')))
 
         with pytest.raises(ValueError, match='Unknown prompt type'):
             manager.get_default_prompt('invalid_type')
-
-    def test_get_active_prompt_from_session_state(self):
-        """Test getting active prompt from session state."""
-        manager = PromptManager(storage_path=str(Path('/tmp/test.json')))
-        session_state = {'ab_analysis_prompt': 'Custom AB prompt from session'}
-
-        prompt = manager.get_active_prompt(session_state, 'ab_analysis')
-
-        assert prompt == 'Custom AB prompt from session'
-
-    def test_get_active_prompt_default_when_not_in_session(self):
-        """Test getting active prompt returns default when not in session state."""
-        manager = PromptManager(storage_path=str(Path('/tmp/test.json')))
-        session_state = {}
-
-        prompt = manager.get_active_prompt(session_state, 'ab_analysis')
-
-        assert prompt == AB_ANALYSIS_PROMPT
 
     def test_save_custom_prompt_success(self, tmp_path):
         """Test saving a custom prompt successfully."""
@@ -270,18 +243,6 @@ class TestPromptManager:
 
         with pytest.raises(ValueError, match='Prompt validation failed'):
             manager.update_custom_prompt('test_prompt', content='')
-
-    def test_reset_to_default_ab_analysis(self, tmp_path):
-        """Test resetting A/B analysis prompt to default."""
-        storage_file = tmp_path / 'prompts.json'
-        manager = PromptManager(storage_path=str(storage_file))
-
-        session_state = {'ab_analysis_prompt': 'Custom prompt'}
-
-        default = manager.reset_to_default(session_state, 'ab_analysis')
-
-        assert default == AB_ANALYSIS_PROMPT
-        assert session_state['ab_analysis_prompt'] == AB_ANALYSIS_PROMPT
 
     def test_export_prompts(self, tmp_path):
         """Test exporting prompts as JSON string."""
