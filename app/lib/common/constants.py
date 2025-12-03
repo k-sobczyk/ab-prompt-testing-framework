@@ -8,6 +8,7 @@ MAX_TESTS = 50
 DEFAULT_TEMPERATURE_TESTING = 0.7
 
 # Gemini model names
+GEMINI_2_0_FLASH_MODEL = 'gemini-2.0-flash-exp'
 GEMINI_FLASH_MODEL = 'gemini-2.5-flash'
 GEMINI_PRO_MODEL = 'gemini-2.5-pro'
 
