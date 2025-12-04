@@ -9,6 +9,7 @@ Future: Scale to 20 calls per variant using VariantTester framework
 """
 
 import csv
+import json
 import time
 from datetime import datetime
 from pathlib import Path
@@ -35,6 +36,38 @@ def load_test_cases(csv_path: str) -> list[dict]:
     return test_cases
 
 
+def extract_response_text(raw_response: str) -> str:
+    """Extract the 'response' field value from JSON output.
+
+    Args:
+        raw_response: Raw API response, potentially containing JSON
+
+    Returns:
+        Extracted response text, or original text if not valid JSON
+    """
+    try:
+        # Remove markdown code blocks if present (```json ... ```)
+        cleaned = raw_response.strip()
+        if cleaned.startswith('```'):
+            # Find the first newline after opening ```
+            start = cleaned.find('\n')
+            # Find the closing ```
+            end = cleaned.rfind('```')
+            if start != -1 and end != -1:
+                cleaned = cleaned[start+1:end].strip()
+
+        # Try to parse as JSON
+        data = json.loads(cleaned)
+        # Extract the 'response' field if it exists
+        if isinstance(data, dict) and 'response' in data:
+            return data['response']
+        # If no 'response' field, return the original
+        return raw_response
+    except (json.JSONDecodeError, TypeError, ValueError):
+        # If not valid JSON, return as-is
+        return raw_response
+
+
 def run_single_test(
     client: GeminiClient,
     model_name: str,
@@ -47,13 +80,13 @@ def run_single_test(
 
     try:
         if model_name == 'gemini-2.0-flash':
-            response = client.generate_with_flash_2_0(
+            raw_response = client.generate_with_flash_2_0(
                 prompt=user_prompt,
                 system_instruction=system_prompt,
                 temperature=temperature
             )
         elif model_name == 'gemini-2.5-flash':
-            response = client._generate(
+            raw_response = client._generate(
                 model_name='gemini-2.5-flash',
                 prompt=user_prompt,
                 system_instruction=system_prompt,
@@ -65,7 +98,10 @@ def run_single_test(
 
         end_time = time.time()
         latency_ms = (end_time - start_time) * 1000
-        return response, latency_ms
+
+        # Extract just the response text from JSON
+        response_text = extract_response_text(raw_response)
+        return response_text, latency_ms
 
     except Exception as e:
         end_time = time.time()
@@ -127,43 +163,49 @@ def main():
     for i, tc in enumerate(test_cases, 1):
         print(f"  {i}. {tc['model']:20s} | {tc['scenario']:15s}")
 
-    print(f"\n[RUNNING TESTS]")
-    results = []
+    CALLS_PER_VARIANT = 25
+    total_tests = len(test_cases) * CALLS_PER_VARIANT
 
-    for i, test_case in enumerate(test_cases, 1):
+    print(f"\n[RUNNING TESTS]")
+    print(f"  Calls per variant: {CALLS_PER_VARIANT}")
+    print(f"  Total API calls: {total_tests}")
+    results = []
+    test_counter = 0
+
+    for variant_idx, test_case in enumerate(test_cases, 1):
         model = test_case['model']
         scenario = test_case['scenario']
 
-        print(f"\n  Test {i}/{len(test_cases)}: {model} - {scenario}")
-        print(f"    Calling API...", end='', flush=True)
+        print(f"\n  Variant {variant_idx}/{len(test_cases)}: {model} - {scenario}")
 
-        response, latency_ms = run_single_test(
-            client=client,
-            model_name=model,
-            system_prompt=test_case['system_prompt'],
-            user_prompt=test_case['user_prompt'],
-            temperature=TEMPERATURE
-        )
+        for call_num in range(1, CALLS_PER_VARIANT + 1):
+            test_counter += 1
+            print(f"    [{test_counter}/{total_tests}] Call {call_num}/{CALLS_PER_VARIANT}...", end='', flush=True)
 
-        print(f" Done! ({latency_ms:.0f}ms)")
+            response, latency_ms = run_single_test(
+                client=client,
+                model_name=model,
+                system_prompt=test_case['system_prompt'],
+                user_prompt=test_case['user_prompt'],
+                temperature=TEMPERATURE
+            )
 
-        result = {
-            'model': model,
-            'scenario': scenario,
-            'shot_number': test_case['shot_number'],
-            'system_prompt': test_case['system_prompt'],
-            'user_prompt': test_case['user_prompt'],
-            'response': response,
-            'latency_ms': f"{latency_ms:.2f}",
-            'timestamp': datetime.now().isoformat()
-        }
+            print(f" {latency_ms:.0f}ms")
 
-        results.append(result)
+            result = {
+                'model': model,
+                'scenario': scenario,
+                'shot_number': test_case['shot_number'],
+                'system_prompt': test_case['system_prompt'],
+                'user_prompt': test_case['user_prompt'],
+                'response': response,
+                'latency_ms': f"{latency_ms:.2f}",
+                'timestamp': datetime.now().isoformat()
+            }
 
-        preview = response[:100].replace('\n', ' ')
-        if len(response) > 100:
-            preview += '...'
-        print(f"    Response: {preview}")
+            results.append(result)
+
+        print(f"  ✓ Completed {CALLS_PER_VARIANT} calls for {model} - {scenario}")
 
     print(f"\n[SAVING RESULTS]")
     try:
